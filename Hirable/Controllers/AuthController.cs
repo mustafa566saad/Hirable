@@ -1,0 +1,154 @@
+using Hirable.Application.Auth.Commands;
+using Hirable.Application.Auth.Dtos;
+using Hirable.Application.Auth.Queries;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Hirable.Controllers;
+
+/// <summary>
+/// Handles all authentication operations: registration, login, token refresh, logout, email confirmation.
+/// Exception handling is delegated to <see cref="Hirable.Middleware.ExceptionHandlingMiddleware"/>.
+/// </summary>
+[ApiController]
+[Route("api/auth")]
+[Produces("application/json")]
+public sealed class AuthController(ISender sender) : ControllerBase
+{
+    // ── POST /api/auth/register/developer ─────────────────────────────────────
+
+    /// <summary>Register a new developer account.</summary>
+    /// <response code="200">Registration successful. Returns JWT tokens.</response>
+    /// <response code="400">Validation failed.</response>
+    /// <response code="409">Email is already registered.</response>
+    [HttpPost("register/developer")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AuthResponse>> RegisterDeveloper(
+        [FromBody] RegisterDeveloperCommand command,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(command, ct);
+        return Ok(result);
+    }
+
+    // ── POST /api/auth/register/company ───────────────────────────────────────
+
+    /// <summary>Register a new company / HR account. KYC status starts as Pending.</summary>
+    /// <response code="200">Registration successful. Returns JWT tokens.</response>
+    /// <response code="400">Validation failed.</response>
+    /// <response code="409">Email is already registered.</response>
+    [HttpPost("register/company")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AuthResponse>> RegisterCompany(
+        [FromBody] RegisterCompanyCommand command,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(command, ct);
+        return Ok(result);
+    }
+
+    // ── POST /api/auth/login ──────────────────────────────────────────────────
+
+    /// <summary>Authenticate with email and password. Returns JWT access + refresh tokens.</summary>
+    /// <response code="200">Login successful.</response>
+    /// <response code="400">Validation failed.</response>
+    /// <response code="401">Invalid credentials or account locked.</response>
+    [HttpPost("login")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<AuthResponse>> Login(
+        [FromBody] LoginCommand command,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(command, ct);
+        return Ok(result);
+    }
+
+    // ── POST /api/auth/refresh ────────────────────────────────────────────────
+
+    /// <summary>Exchange a valid refresh token for a new access + refresh token pair (rotation).</summary>
+    /// <response code="200">Tokens refreshed successfully.</response>
+    /// <response code="401">Refresh token invalid or expired.</response>
+    [HttpPost("refresh")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<AuthResponse>> Refresh(
+        [FromBody] RefreshTokenCommand command,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(command, ct);
+        return Ok(result);
+    }
+
+    // ── POST /api/auth/logout ─────────────────────────────────────────────────
+
+    /// <summary>Revoke the current refresh token, terminating the session.</summary>
+    /// <response code="204">Logged out successfully.</response>
+    [Authorize]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout(
+        [FromBody] LogoutCommand command,
+        CancellationToken ct)
+    {
+        await sender.Send(command, ct);
+        return NoContent();
+    }
+
+    // ── GET /api/auth/confirm-email ───────────────────────────────────────────
+
+    /// <summary>Confirm email address via the link sent during registration.</summary>
+    /// <response code="200">Email confirmed successfully.</response>
+    /// <response code="400">Invalid or expired confirmation token.</response>
+    [HttpGet("confirm-email")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmEmail(
+        [FromQuery] Guid userId,
+        [FromQuery] string token,
+        CancellationToken ct)
+    {
+        await sender.Send(new ConfirmEmailCommand(userId, token), ct);
+        return Ok(new { message = "Email confirmed successfully." });
+    }
+
+    // ── POST /api/auth/resend-confirmation ────────────────────────────────────
+
+    /// <summary>
+    /// Re-send the email confirmation link.
+    /// Always returns 204 regardless of whether the email exists (prevents user enumeration).
+    /// </summary>
+    /// <response code="204">Request processed — if the email exists and is unconfirmed, a new link has been sent.</response>
+    /// <response code="400">Validation failed (invalid email format).</response>
+    [HttpPost("resend-confirmation")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResendConfirmation(
+        [FromBody] ResendConfirmationEmailCommand command,
+        CancellationToken ct)
+    {
+        await sender.Send(command, ct);
+        return NoContent();
+    }
+
+    // ── GET /api/auth/me ──────────────────────────────────────────────────────
+
+    /// <summary>Get the currently authenticated user's identity information.</summary>
+    /// <response code="200">Returns user info and roles.</response>
+    /// <response code="401">Not authenticated.</response>
+    [Authorize]
+    [HttpGet("me")]
+    [ProducesResponseType(typeof(UserInfoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UserInfoDto>> Me(CancellationToken ct)
+    {
+        var result = await sender.Send(new GetCurrentUserQuery(), ct);
+        return Ok(result);
+    }
+}
