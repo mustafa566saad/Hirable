@@ -1,12 +1,15 @@
 using System.Text.Json;
 using FluentValidation;
+using Hirable.Application.Common.Configuration;
 using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
 using Hirable.Application.Exams.Dtos;
+using Hirable.Application.Exams.Policies;
 using Hirable.Core.Entities.Exam;
 using Hirable.Core.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Hirable.Application.Exams.Commands;
 
@@ -30,7 +33,8 @@ public sealed class StartExamSessionCommandValidator : AbstractValidator<StartEx
 public sealed class StartExamSessionCommandHandler(
     IApplicationDbContext db,
     ICurrentUserService currentUser,
-    ICacheService cache)
+    ICacheService cache,
+    IOptions<ExamSettingsOptions> examSettings)
     : IRequestHandler<StartExamSessionCommand, ExamSessionInitDto>
 {
     public async Task<ExamSessionInitDto> Handle(StartExamSessionCommand request, CancellationToken ct)
@@ -82,6 +86,22 @@ public sealed class StartExamSessionCommandHandler(
         {
             return MapToInitDto(ongoingSession, ongoingSession.Exam, activeQuestions);
         }
+
+        // Enforce attempt limit & rolling cooldown
+        var settings = examSettings.Value;
+        var windowHours = settings.CooldownHours > 0 ? settings.CooldownHours : 24;
+        var windowStart = now.AddHours(-windowHours);
+
+        var recentAttempts = await db.ExamSessions
+            .AsNoTracking()
+            .Where(s =>
+                s.DeveloperProfileId == profile.Id &&
+                s.ExamId == exam.Id &&
+                s.StartedAt >= windowStart)
+            .Select(s => s.StartedAt)
+            .ToListAsync(ct);
+
+        ExamAttemptPolicy.EnsureCanStart(recentAttempts, settings, now);
 
         // Create new session
         var session = new ExamSession

@@ -91,12 +91,12 @@
 **Description:** Add configurable `ExamSettings` (`MaxAttemptsPerExam`, `CooldownHours`) in `appsettings.json` and enforce in `StartExamSessionCommand`.
 
 **Acceptance criteria:**
-- [ ] Starting an exam beyond max attempts or during cooldown fails with next-available time.
-- [ ] Limits are configurable via `appsettings.json`.
+- [x] Starting an exam beyond max attempts or during cooldown fails with next-available time.
+- [x] Limits are configurable via `appsettings.json`.
 
 **Verification:**
-- [ ] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj --filter ExamAttemptLimit`
-- [ ] `dotnet build Hirable.slnx`
+- [x] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj --filter ExamAttemptLimit`
+- [x] `dotnet build Hirable.slnx`
 
 **Dependencies:** Checkpoint 2
 **Files:** `Hirable.Application/Exams/Commands/StartExamSessionCommand.cs`, `Hirable/appsettings.json`, `tests/Hirable.UnitTests/ExamAttemptLimitTests.cs`
