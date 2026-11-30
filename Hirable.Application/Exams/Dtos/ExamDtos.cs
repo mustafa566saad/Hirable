@@ -129,3 +129,21 @@ public record DeveloperExamHistoryItemDto(
     string Status,
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt);
+
+/// <summary>
+/// Per-skill session status inside a placement / skill-verification exam plan.
+/// </summary>
+public record PlacementSkillSessionDto(
+    int SkillId,
+    string SkillName,
+    string Status,
+    ExamSessionInitDto? Session,
+    string? Message = null);
+
+/// <summary>
+/// Aggregated placement exam plan started for a developer's claimed skills.
+/// </summary>
+public record PlacementExamPlanDto(
+    int TotalSelectedSkills,
+    int SessionsStarted,
+    List<PlacementSkillSessionDto> Items);

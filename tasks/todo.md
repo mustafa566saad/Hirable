@@ -125,20 +125,20 @@
 **Description:** Allow experienced developers to select claimed skills and take a placement exam; passing skills become `Verified` and linked roadmap steps are marked completed.
 
 **Acceptance criteria:**
-- [ ] Developer can start a placement exam for selected claimed skills.
-- [ ] Passing skills update to `Verified` and linked roadmap steps update to completed.
-- [ ] Failed skills remain unverified and appear in feedback weaknesses.
+- [x] Developer can start a placement exam for selected claimed skills.
+- [x] Passing skills update to `Verified` and linked roadmap steps update to completed.
+- [x] Failed skills remain unverified and appear in feedback weaknesses.
 
 **Verification:**
-- [ ] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj --filter PlacementExam`
-- [ ] `dotnet build Hirable.slnx`
+- [x] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj --filter PlacementExam`
+- [x] `dotnet build Hirable.slnx`
 
 **Dependencies:** Task 6
 **Files:** `Hirable.Application/Exams/Commands/StartPlacementExamCommand.cs`, `Hirable.Application/Exams/Commands/FinishExamSessionCommand.cs`, `Hirable/Controllers/Exam/ExamSessionController.cs`, `tests/Hirable.UnitTests/PlacementExamTests.cs`
 **Scope:** Medium (4 files)
 
 ### Checkpoint: After Tasks 5-7
-- [ ] All exam, attempt-limit, feedback, and placement tests pass
+- [x] All exam, attempt-limit, feedback, and placement tests pass
 
 ---
 

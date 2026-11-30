@@ -31,6 +31,21 @@ public sealed class ExamSessionController(ISender sender) : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Start a placement verification exam batch for selected claimed skills.</summary>
+    [HttpPost("placement")]
+    [Authorize(Roles = "Developer")]
+    [ProducesResponseType(typeof(PlacementExamPlanDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PlacementExamPlanDto>> StartPlacement(
+        [FromBody] StartPlacementExamRequest request,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(new StartPlacementExamCommand(request.SkillIds), ct);
+        return Ok(result);
+    }
+
     /// <summary>Submit an answer to a question during an active exam session.</summary>
     [HttpPost("{id:guid}/answers")]
     [Authorize(Roles = "Developer")]
@@ -91,4 +106,5 @@ public sealed class ExamSessionController(ISender sender) : ControllerBase
 }
 
 public record StartExamSessionRequest(Guid ExamId);
+public record StartPlacementExamRequest(List<int> SkillIds);
 public record SubmitAnswerRequest(Guid QuestionId, string SubmittedAnswer);
