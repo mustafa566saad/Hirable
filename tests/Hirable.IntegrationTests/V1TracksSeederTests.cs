@@ -32,10 +32,12 @@ public class V1TracksSeederTests
             "project-manager"
         };
 
-        var tracks = await db.LearningTracks.ToListAsync();
+        var tracks = await db.LearningTracks.Include(t => t.TrackSkills).ToListAsync();
         foreach (var slug in expectedSlugs)
         {
-            Assert.Contains(tracks, t => t.Slug == slug && t.IsActive);
+            var track = tracks.FirstOrDefault(t => t.Slug == slug && t.IsActive);
+            Assert.NotNull(track);
+            Assert.True(track.TrackSkills.Count >= 5, $"Expected >= 5 roadmap steps for {slug}");
         }
 
         var trackCountAfterFirst = await db.LearningTracks.CountAsync();
