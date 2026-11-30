@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\projects\\Hirable\\.archify\\architecture-hirable-system-20261018-050700\\candidate.json",
+    "sha256": "6ff3b38c88241943076e39cbd2b8f7e66e210751c7160b5738f4baa32daee104",
+    "bytes": 8151
+  },
+  "artifact": {
+    "path": "D:\\projects\\Hirable\\.archify\\architecture-hirable-system-20261018-050700\\hirable-system.html",
+    "sha256": "de0e0620d7b7853e38cd8372f6b4d768f2af4b0d65052b2ef82363d9b3aff890",
+    "bytes": 832843
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\projects\\Hirable\\.archify\\architecture-hirable-system-20261018-050700\\hirable-system.finalize.json",
+    "summaryReceipt": "D:\\projects\\Hirable\\.archify\\architecture-hirable-system-20261018-050700\\hirable-system.finalize-summary.json",
+    "browserCheckReceipt": "D:\\projects\\Hirable\\.archify\\architecture-hirable-system-20261018-050700\\hirable-system.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.1.0",
+    "availableVersion": "3.1.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-10-18T02:09:48.675Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 10866
+}

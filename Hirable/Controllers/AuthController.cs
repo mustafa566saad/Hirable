@@ -1,6 +1,8 @@
 using Hirable.Application.Auth.Commands;
 using Hirable.Application.Auth.Dtos;
 using Hirable.Application.Auth.Queries;
+using Hirable.Application.Common.Configuration;
+using Hirable.Filters;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -41,6 +43,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     /// <response code="400">Validation failed.</response>
     /// <response code="409">Email is already registered.</response>
     [HttpPost("register/company")]
+    [RequireFeature(FeatureFlag.B2B)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -64,6 +67,24 @@ public sealed class AuthController(ISender sender) : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AuthResponse>> Login(
         [FromBody] LoginCommand command,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(command, ct);
+        return Ok(result);
+    }
+
+    // ── POST /api/auth/google ─────────────────────────────────────────────────
+
+    /// <summary>Authenticate or register a developer using a Google / Gmail ID token.</summary>
+    /// <response code="200">Authentication successful. Returns JWT access + refresh tokens.</response>
+    /// <response code="400">Validation failed.</response>
+    /// <response code="401">Invalid or unverified Google ID token.</response>
+    [HttpPost("google")]
+    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<AuthResponse>> GoogleLogin(
+        [FromBody] GoogleLoginCommand command,
         CancellationToken ct)
     {
         var result = await sender.Send(command, ct);

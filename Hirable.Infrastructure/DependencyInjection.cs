@@ -28,6 +28,7 @@ public static class DependencyInjection
         // ── Options binding ───────────────────────────────────────────────────
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SesOptions>(configuration.GetSection(SesOptions.SectionName));
+        services.Configure<GoogleAuthOptions>(configuration.GetSection(GoogleAuthOptions.SectionName));
 
         // ── Redis ─────────────────────────────────────────────────────────────
         var redisConnectionString = configuration.GetConnectionString("Redis")
@@ -42,6 +43,7 @@ public static class DependencyInjection
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ITokenService, JwtTokenService>();
+        services.AddSingleton<IGoogleAuthService, GoogleAuthService>();
 
         // ── Email ─────────────────────────────────────────────────────────────
         if (environment.IsDevelopment())

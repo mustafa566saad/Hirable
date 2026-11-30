@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "46e89cae-6439-4419-91f8-91e872bafa99",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\projects\\Hirable\\.archify\\workflow-user-flow-20261019-181417\\candidate.json",
+  "output": "D:\\projects\\Hirable\\.archify\\workflow-user-flow-20261019-181417\\user-flow.html",
+  "specification": {
+    "sha256": "270d5043c8703e29c4235b7997fbb81d0e0391c23ea3ded7d816938618ce6aae",
+    "bytes": 8975
+  },
+  "artifact": {
+    "sha256": "9a657eb8d1ee399394052c2275b2a2053d9be0f8ee77f3b019a4f8f1f1f0ecf5",
+    "bytes": 843646
+  }
+}

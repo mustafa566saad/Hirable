@@ -1,0 +1,333 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Hirable: End-to-End User Story, Skills Flow & B2B Monetization Engine",
+    "subtitle": "Interactive architectural workflow showing developer progression, SHA-256 exam verification, dynamic step unlocking, and blind hiring marketplace",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "output": "user-flow.html"
+  },
+  "lanes": [
+    { "id": "lane_dev", "label": "Developer Experience (Candidate Journey)" },
+    { "id": "lane_platform", "label": "Platform & Roadmap Engine (MediatR / Core)" },
+    { "id": "lane_exam", "label": "Exam Engine & Skill Verification (Security)", "variant": "exception" },
+    { "id": "lane_b2b", "label": "B2B Talent Marketplace (Monetization & Employers)" }
+  ],
+  "phases": [
+    { "id": "phase_intake", "label": "Phase 1: Onboarding & Selection", "fromCol": 0, "toCol": 1, "variant": "default" },
+    { "id": "phase_learning", "label": "Phase 2: Curriculum & Assessment", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "phase_verification", "label": "Phase 3: Automated Verification", "fromCol": 4, "toCol": 4, "variant": "security" },
+    { "id": "phase_marketplace", "label": "Phase 4: B2B Blind Hiring", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "grp_onboarding", "label": "Registration & Enrollment", "lane": "lane_platform", "fromCol": 0, "toCol": 1, "variant": "default" },
+    { "id": "grp_verification", "label": "Verification Loop", "lane": "lane_exam", "fromCol": 3, "toCol": 4, "variant": "security" },
+    { "id": "grp_monetization", "label": "Blind Matchmaking", "lane": "lane_b2b", "fromCol": 1, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": [
+    "dev_signup",
+    "profile_service",
+    "dev_enroll",
+    "roadmap_engine",
+    "dev_study",
+    "dev_exam",
+    "exam_session",
+    "hasher_grader",
+    "unlock_engine",
+    "dev_verified",
+    "talent_pool",
+    "company_portal",
+    "dev_offer"
+  ],
+  "nodes": [
+    {
+      "id": "dev_signup",
+      "lane": "lane_dev",
+      "col": 0,
+      "type": "external",
+      "label": "Candidate Signup",
+      "sublabel": "Bio & target goals",
+      "width": 132
+    },
+    {
+      "id": "profile_service",
+      "lane": "lane_platform",
+      "col": 0,
+      "type": "backend",
+      "label": "Profile API",
+      "sublabel": "Dev profile record",
+      "tag": "POST /profile",
+      "width": 132
+    },
+    {
+      "id": "dev_enroll",
+      "lane": "lane_dev",
+      "col": 1,
+      "type": "frontend",
+      "label": "Track Enroll",
+      "sublabel": "Choose learning track",
+      "width": 132
+    },
+    {
+      "id": "roadmap_engine",
+      "lane": "lane_platform",
+      "col": 1,
+      "type": "backend",
+      "label": "Roadmap Engine",
+      "sublabel": "Builds DAG steps",
+      "tag": "Step 1 active",
+      "width": 132
+    },
+    {
+      "id": "company_reqs",
+      "lane": "lane_b2b",
+      "col": 1,
+      "type": "external",
+      "label": "Hiring Criteria",
+      "sublabel": "Skill benchmarks",
+      "tag": "C# >= 80%",
+      "width": 132
+    },
+    {
+      "id": "dev_study",
+      "lane": "lane_dev",
+      "col": 2,
+      "type": "frontend",
+      "label": "Study Step",
+      "sublabel": "Docs & tutorials",
+      "width": 132
+    },
+    {
+      "id": "step_prereqs",
+      "lane": "lane_platform",
+      "col": 2,
+      "type": "backend",
+      "label": "Prereq Guard",
+      "sublabel": "Check locks & steps",
+      "tag": "GET /roadmap",
+      "width": 132
+    },
+    {
+      "id": "dev_exam",
+      "lane": "lane_dev",
+      "col": 3,
+      "type": "frontend",
+      "label": "Take Exam",
+      "sublabel": "Timed MCQ challenge",
+      "width": 132
+    },
+    {
+      "id": "exam_session",
+      "lane": "lane_exam",
+      "col": 3,
+      "type": "messagebus",
+      "label": "Exam Session",
+      "sublabel": "60m timer session",
+      "tag": "StartSession",
+      "width": 132
+    },
+    {
+      "id": "hasher_grader",
+      "lane": "lane_exam",
+      "col": 4,
+      "type": "security",
+      "label": "SHA-256 Grader",
+      "sublabel": "Score & verify",
+      "tag": "Pass >= 70%",
+      "width": 132
+    },
+    {
+      "id": "unlock_engine",
+      "lane": "lane_platform",
+      "col": 4,
+      "type": "backend",
+      "label": "Step Unlocker",
+      "sublabel": "Unlock next step",
+      "tag": "CompleteStep",
+      "width": 132
+    },
+    {
+      "id": "dev_verified",
+      "lane": "lane_dev",
+      "col": 4,
+      "type": "frontend",
+      "label": "Verified Badge",
+      "sublabel": "Earn proven badge",
+      "tag": "Verified",
+      "width": 132
+    },
+    {
+      "id": "talent_pool",
+      "lane": "lane_platform",
+      "col": 5,
+      "type": "database",
+      "label": "Blind Talent Pool",
+      "sublabel": "Masked radar stats",
+      "tag": "Anonymous",
+      "width": 132
+    },
+    {
+      "id": "company_portal",
+      "lane": "lane_b2b",
+      "col": 5,
+      "type": "frontend",
+      "label": "Recruiter Search",
+      "sublabel": "Filter & unlock CV",
+      "tag": "Use credits",
+      "width": 132
+    },
+    {
+      "id": "dev_offer",
+      "lane": "lane_dev",
+      "col": 5,
+      "type": "external",
+      "label": "Direct Offer",
+      "sublabel": "Fast bias-free hire",
+      "tag": "Hired!",
+      "width": 132
+    }
+  ],
+  "edges": [
+    {
+      "id": "e_signup_profile",
+      "from": "dev_signup",
+      "to": "profile_service",
+      "label": "Create profile",
+      "variant": "default",
+      "role": "main"
+    },
+    {
+      "id": "e_profile_enroll",
+      "from": "profile_service",
+      "to": "dev_enroll",
+      "label": "Browse tracks",
+      "variant": "default",
+      "role": "main"
+    },
+    {
+      "id": "e_enroll_roadmap",
+      "from": "dev_enroll",
+      "to": "roadmap_engine",
+      "label": "Enroll track",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e_roadmap_study",
+      "from": "roadmap_engine",
+      "to": "dev_study",
+      "label": "Step 1 active",
+      "variant": "default",
+      "role": "main"
+    },
+    {
+      "id": "e_study_guard",
+      "from": "dev_study",
+      "to": "step_prereqs",
+      "label": "Fetch roadmap",
+      "variant": "dashed"
+    },
+    {
+      "id": "e_study_exam",
+      "from": "dev_study",
+      "to": "dev_exam",
+      "label": "Ready for test",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e_exam_session",
+      "from": "dev_exam",
+      "to": "exam_session",
+      "label": "Start session",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e_session_grading",
+      "from": "exam_session",
+      "to": "hasher_grader",
+      "label": "Submit & grade",
+      "variant": "security",
+      "role": "main"
+    },
+    {
+      "id": "e_grade_unlock",
+      "from": "hasher_grader",
+      "to": "unlock_engine",
+      "label": "Passed >= 70%",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e_unlock_dev",
+      "from": "unlock_engine",
+      "to": "dev_verified",
+      "label": "Unlock next step",
+      "variant": "emphasis",
+      "role": "main"
+    },
+    {
+      "id": "e_dev_talent",
+      "from": "dev_verified",
+      "to": "talent_pool",
+      "label": "Add verified skill",
+      "variant": "default",
+      "role": "main"
+    },
+    {
+      "id": "e_talent_company",
+      "from": "talent_pool",
+      "to": "company_portal",
+      "label": "Match benchmark",
+      "variant": "dashed",
+      "role": "main"
+    },
+    {
+      "id": "e_reqs_company",
+      "from": "company_reqs",
+      "to": "company_portal",
+      "label": "Hiring filters",
+      "variant": "dashed"
+    },
+    {
+      "id": "e_company_offer",
+      "from": "company_portal",
+      "to": "dev_offer",
+      "label": "Unlock & hire",
+      "variant": "emphasis",
+      "role": "main"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Developer Flow (Freemium Acquisition)",
+      "items": [
+        "100% Free interactive roadmaps with curated resources",
+        "Targeted skill progression with locked prerequisite steps",
+        "Gamified progression with verified badges upon passing exams"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Skills & Exam Engine (Tamper-Proof)",
+      "items": [
+        "Exam questions hashed with SHA-256 for case-insensitive verification",
+        "Timed exam sessions managed through Start, Submit, and Finish commands",
+        "Dynamic Roadmap unlock triggers only when score meets passing threshold"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "B2B Monetization (Blind Hiring Flywheel)",
+      "items": [
+        "Candidates listed anonymously with verified skill scores & radar charts",
+        "Companies filter by real competency rather than CV buzzwords",
+        "Monetization through B2B credit consumption when unlocking candidate contact info"
+      ]
+    }
+  ]
+}

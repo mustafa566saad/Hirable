@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "98495a15-59e1-47c5-9a47-69af0efcf300",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\projects\\Hirable\\.archify\\architecture-hirable-system-20261018-050700\\candidate.json",
+  "output": "D:\\projects\\Hirable\\.archify\\architecture-hirable-system-20261018-050700\\hirable-system.html",
+  "specification": {
+    "sha256": "6ff3b38c88241943076e39cbd2b8f7e66e210751c7160b5738f4baa32daee104",
+    "bytes": 8151
+  },
+  "artifact": {
+    "sha256": "de0e0620d7b7853e38cd8372f6b4d768f2af4b0d65052b2ef82363d9b3aff890",
+    "bytes": 832843
+  }
+}

@@ -590,9 +590,10 @@ namespace Hirable.EF.migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ExamSessionId");
-
                     b.HasIndex("QuestionId");
+
+                    b.HasIndex("ExamSessionId", "QuestionId")
+                        .IsUnique();
 
                     b.ToTable("ExamAnswers");
                 });

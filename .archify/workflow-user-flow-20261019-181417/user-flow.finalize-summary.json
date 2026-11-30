@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\projects\\Hirable\\.archify\\workflow-user-flow-20261019-181417\\candidate.json",
+    "sha256": "270d5043c8703e29c4235b7997fbb81d0e0391c23ea3ded7d816938618ce6aae",
+    "bytes": 8975
+  },
+  "artifact": {
+    "path": "D:\\projects\\Hirable\\.archify\\workflow-user-flow-20261019-181417\\user-flow.html",
+    "sha256": "9a657eb8d1ee399394052c2275b2a2053d9be0f8ee77f3b019a4f8f1f1f0ecf5",
+    "bytes": 843646
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\projects\\Hirable\\.archify\\workflow-user-flow-20261019-181417\\user-flow.finalize.json",
+    "summaryReceipt": "D:\\projects\\Hirable\\.archify\\workflow-user-flow-20261019-181417\\user-flow.finalize-summary.json",
+    "browserCheckReceipt": "D:\\projects\\Hirable\\.archify\\workflow-user-flow-20261019-181417\\user-flow.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.1.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.2.0",
+    "severity": "normal",
+    "checkedAt": "2026-10-19T15:22:06.995Z",
+    "source": "network",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.1.0 → 3.2.0. A newer release is available. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.2.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:70e210265c59f24dcbdf2a502ff671104b5454e7ee7d3554aecd86bad32384f5"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 12067
+}

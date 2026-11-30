@@ -1,7 +1,11 @@
 using Hirable.Application;
+using Hirable.Application.Common.Configuration;
+using Hirable.Configuration;
 using Hirable.EF;
 using Hirable.Infrastructure;
 using Hirable.Middleware;
+
+EnvFileLoader.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,30 +20,50 @@ builder.Services.AddApplicationServices();
 // Layer: Infrastructure (Redis, JWT Bearer, SES, RBAC policies)
 builder.Services.AddInfrastructureServices(builder.Configuration, builder.Environment);
 
+// ── CORS Policy for Angular Frontend ──────────────────────────────────────────
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins(
+                "http://localhost:4200",
+                "https://localhost:4200",
+                "http://localhost:3000",
+                "https://localhost:3000")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
 // ── API Services ──────────────────────────────────────────────────────────────
+builder.Services.Configure<FeatureFlagsOptions>(
+    builder.Configuration.GetSection(FeatureFlagsOptions.SectionName));
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// ── Seed Roles ────────────────────────────────────────────────────────────────
+// ── Seed Roles & Initial Data ──────────────────────────────────────────────────
 await app.Services.SeedRolesAsync();
+await app.Services.SeedInitialDataAsync();
 
 // ── HTTP Pipeline ─────────────────────────────────────────────────────────────
-
-// Must be first so it catches exceptions from all subsequent middleware
-app.UseMiddleware<ExceptionHandlingMiddleware>();
-
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/openapi/v1.json", "OpenAPI V1");
+        options.SwaggerEndpoint("/openapi/v1.json", "Hirable OpenAPI V1");
+        options.RoutePrefix = "swagger";
     });
 }
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 app.UseHttpsRedirection();
+
+app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();

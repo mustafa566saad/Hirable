@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Hirable Modular Monolith Architecture",
+    "output": ".archify/architecture-hirable-system-20261018-050700/hirable-system.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/mustafa566saad/Hirable",
+      "provider": "github",
+      "revision": "667069df87aa8d509a56de46da689e122cc0168f"
+    },
+    "views": [
+      {
+        "id": "overview",
+        "label": "System Overview",
+        "focus": ["api", "app_layer", "ef_core", "infrastructure"],
+        "note": "Modular monolith with Clean Architecture layers"
+      },
+      {
+        "id": "persistence",
+        "label": "Data & Caching",
+        "focus": ["ef_core", "sql_db", "infrastructure", "redis_cache"],
+        "note": "SQL Server relational storage and Redis caching tier"
+      },
+      {
+        "id": "integrations",
+        "label": "External Cloud & Payments",
+        "focus": ["api", "infrastructure", "aws_cloud", "stripe_api"],
+        "note": "AWS S3/SES and Stripe B2B payment gateways"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "developer",
+      "type": "external",
+      "icon": "person",
+      "label": "Developer Client",
+      "sublabel": "Exams & Roadmaps",
+      "pos": [40, 180],
+      "size": [140, 64]
+    },
+    {
+      "id": "recruiter",
+      "type": "external",
+      "icon": "person",
+      "label": "Recruiter Client",
+      "sublabel": "Talent Search & KYC",
+      "pos": [40, 310],
+      "size": [140, 64]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "icon": "backend",
+      "label": "Hirable Web API",
+      "sublabel": "ASP.NET Core 10 WebAPI",
+      "tag": "JWT & Blind Hiring",
+      "pos": [300, 245],
+      "size": [150, 70],
+      "sources": [
+        {
+          "path": "Hirable/Program.cs",
+          "line": 1,
+          "end_line": 45,
+          "label": "Program.cs"
+        }
+      ]
+    },
+    {
+      "id": "stripe_api",
+      "type": "external",
+      "icon": "external",
+      "label": "Stripe Gateway",
+      "sublabel": "B2B Credit Billing",
+      "tag": "Webhooks",
+      "pos": [300, 410],
+      "size": [150, 64]
+    },
+    {
+      "id": "domain",
+      "type": "backend",
+      "icon": "backend",
+      "label": "Domain Layer",
+      "sublabel": "Entities & Rules",
+      "tag": "Hirable.Core",
+      "pos": [580, 100],
+      "size": [160, 64],
+      "sources": [
+        {
+          "path": "Hirable.EF/ApplicationDbContext.cs",
+          "line": 23,
+          "end_line": 60,
+          "label": "Domain Entities"
+        }
+      ]
+    },
+    {
+      "id": "app_layer",
+      "type": "backend",
+      "icon": "backend",
+      "label": "Application Core",
+      "sublabel": "MediatR CQRS & Pipelines",
+      "tag": "Clean Architecture",
+      "pos": [580, 245],
+      "size": [160, 70],
+      "sources": [
+        {
+          "path": "Hirable.Application/DependencyInjection.cs",
+          "line": 12,
+          "end_line": 33,
+          "label": "Application DI"
+        }
+      ]
+    },
+    {
+      "id": "ef_core",
+      "type": "backend",
+      "icon": "database",
+      "label": "EF Core & Identity",
+      "sublabel": "ApplicationDbContext",
+      "tag": "Hirable.EF",
+      "pos": [860, 180],
+      "size": [160, 64],
+      "sources": [
+        {
+          "path": "Hirable.EF/DependencyInjection.cs",
+          "line": 14,
+          "end_line": 50,
+          "label": "EF Core DI"
+        }
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "type": "backend",
+      "icon": "cloud",
+      "label": "Infrastructure Adapters",
+      "sublabel": "Cache, Storage & Mail",
+      "tag": "Hirable.Infrastructure",
+      "pos": [860, 310],
+      "size": [160, 64],
+      "sources": [
+        {
+          "path": "Hirable.Infrastructure/DependencyInjection.cs",
+          "line": 21,
+          "end_line": 59,
+          "label": "Infrastructure DI"
+        }
+      ]
+    },
+    {
+      "id": "sql_db",
+      "type": "database",
+      "icon": "database",
+      "label": "SQL Server",
+      "sublabel": "MSSQL Relational DB :1433",
+      "tag": "ACID & Identity",
+      "pos": [1140, 180],
+      "size": [150, 64]
+    },
+    {
+      "id": "redis_cache",
+      "type": "database",
+      "icon": "database",
+      "label": "Redis Cache",
+      "sublabel": "Distributed Cache :6379",
+      "tag": "StackExchange.Redis",
+      "pos": [1140, 280],
+      "size": [150, 60]
+    },
+    {
+      "id": "aws_cloud",
+      "type": "cloud",
+      "icon": "cloud",
+      "label": "AWS Cloud",
+      "sublabel": "S3 Snapshots & SES Mail",
+      "tag": "AWS SDK",
+      "pos": [1140, 375],
+      "size": [150, 60]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Hirable Core Application (.NET 10 Modular Monolith)",
+      "wraps": ["api", "app_layer", "domain", "ef_core", "infrastructure"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Internal Infrastructure & Data Stores",
+      "wraps": ["sql_db", "redis_cache"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn-dev-api",
+      "from": "developer",
+      "to": "api",
+      "label": "WebRTC / Exams",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "conn-rec-api",
+      "from": "recruiter",
+      "to": "api",
+      "label": "HTTPS REST",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "conn-api-app",
+      "from": "api",
+      "to": "app_layer",
+      "label": "CQRS Dispatch",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "conn-api-stripe",
+      "from": "api",
+      "to": "stripe_api",
+      "label": "Webhooks",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "conn-app-domain",
+      "from": "app_layer",
+      "to": "domain",
+      "label": "Domain Rules",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "conn-app-ef",
+      "from": "app_layer",
+      "to": "ef_core",
+      "label": "DbContext",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "conn-app-infra",
+      "from": "app_layer",
+      "to": "infrastructure",
+      "label": "Adapters",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "conn-ef-sql",
+      "from": "ef_core",
+      "to": "sql_db",
+      "label": "T-SQL :1433",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "conn-infra-redis",
+      "from": "infrastructure",
+      "to": "redis_cache",
+      "label": "Cache :6379",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "conn-infra-aws",
+      "from": "infrastructure",
+      "to": "aws_cloud",
+      "label": "AWS SDK",
+      "fromSide": "right",
+      "toSide": "left"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Clean Architecture Layers",
+      "items": [
+        "Hirable Web API exposes REST endpoints and SignalR proctoring hubs",
+        "Application layer encapsulates business logic via MediatR CQRS and FluentValidation",
+        "Core domain entities define pure business rules free of external dependencies"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Data & Caching",
+      "items": [
+        "EF Core 10 manages MSSQL database transactions, relational models, and ASP.NET Identity",
+        "Redis provides distributed caching for developer skill roadmaps and candidate search indexes"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Security & Anti-Cheat",
+      "items": [
+        "JWT Bearer authentication with refresh tokens and RBAC authorization policies",
+        "Blind Hiring middleware strips candidate PII for anonymous recruiter evaluation",
+        "Anti-cheat engine captures proctor webcam snapshots uploaded to AWS S3"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Integrations & B2B",
+      "items": [
+        "AWS SES delivers transactional emails and notifications",
+        "Stripe integration facilitates B2B recruiter credit package purchasing"
+      ]
+    }
+  ]
+}

@@ -21,8 +21,10 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
     public LoginCommandValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().EmailAddress();
-        RuleFor(x => x.Password).NotEmpty();
+        RuleFor(x => x.Email)
+            .NotEmpty().WithMessage("Email or username is required.");
+        RuleFor(x => x.Password)
+            .NotEmpty().WithMessage("Password is required.");
     }
 }
 
@@ -37,8 +39,10 @@ public sealed class LoginCommandHandler(
 {
     public async Task<AuthResponse> Handle(LoginCommand request, CancellationToken ct)
     {
-        // 1. Find user
-        var user = await userManager.FindByEmailAsync(request.Email)
+        // 1. Find user by email or username
+        var identifier = request.Email.Trim();
+        var user = await userManager.FindByEmailAsync(identifier)
+            ?? await userManager.FindByNameAsync(identifier)
             ?? throw new UnauthorizedAccessException("Invalid email or password.");
 
         // 2. Validate password (checkPasswordSignInAsync does NOT set auth cookies)

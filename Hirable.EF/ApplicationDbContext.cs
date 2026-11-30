@@ -198,6 +198,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
              .WithMany(q => q.Answers)
              .HasForeignKey(ea => ea.QuestionId)
              .OnDelete(DeleteBehavior.Restrict);
+
+            // Prevent duplicate answers from browser retries / concurrent submissions
+            e.HasIndex(ea => new { ea.ExamSessionId, ea.QuestionId }).IsUnique();
         });
 
         // AntiCheatLog — append-only; bigint PK uses HiLo or identity

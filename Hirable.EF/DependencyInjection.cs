@@ -50,19 +50,53 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Seeds the four application roles (Developer, HR, ApprovedHR, Admin).
+    /// Seeds the four application roles (Developer, HR, ApprovedHR, Admin) and the default Administrator.
     /// Call once at app startup after the app is built.
     /// </summary>
     public static async Task SeedRolesAsync(this IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
         string[] roles = ["Developer", "HR", "ApprovedHR", "Admin"];
         foreach (var role in roles)
         {
             if (!await roleManager.RoleExistsAsync(role))
                 await roleManager.CreateAsync(new IdentityRole<Guid>(role));
+        }
+
+        // ── Default Administrator ─────────────────────────────────────────────
+        const string adminEmail = "m.msaad566j@gmail.com";
+        const string adminUserName = "Mustafa_Saad";
+        const string adminPassword = "Mustafa2005@#";
+
+        var adminUser = await userManager.FindByEmailAsync(adminEmail)
+            ?? await userManager.FindByNameAsync(adminUserName);
+
+        if (adminUser is null)
+        {
+            adminUser = new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = adminUserName,
+                Email = adminEmail,
+                EmailConfirmed = true,
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+
+            var createResult = await userManager.CreateAsync(adminUser, adminPassword);
+            if (createResult.Succeeded)
+            {
+                await userManager.AddToRoleAsync(adminUser, "Admin");
+            }
+        }
+        else
+        {
+            if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
+            {
+                await userManager.AddToRoleAsync(adminUser, "Admin");
+            }
         }
     }
 }
