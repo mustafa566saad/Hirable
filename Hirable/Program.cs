@@ -2,6 +2,7 @@ using Hirable.Application;
 using Hirable.Application.Common.Configuration;
 using Hirable.Configuration;
 using Hirable.EF;
+using Hirable.EF.Seed;
 using Hirable.Infrastructure;
 using Hirable.Middleware;
 
@@ -47,6 +48,7 @@ var app = builder.Build();
 // ── Seed Roles & Initial Data ──────────────────────────────────────────────────
 await app.Services.SeedRolesAsync();
 await app.Services.SeedInitialDataAsync();
+await app.Services.SeedV1TracksAsync();
 
 // ── HTTP Pipeline ─────────────────────────────────────────────────────────────
 if (app.Environment.IsDevelopment())

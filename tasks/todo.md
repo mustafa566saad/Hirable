@@ -69,19 +69,19 @@
 **Description:** Add `V1TracksSeeder` to seed `Backend`, `Fullstack`, `Software Architect`, `AI Engineer`, and `Project Manager` tracks with initial skill categories, steps, and curated resources.
 
 **Acceptance criteria:**
-- [ ] Seeder creates all 5 tracks with initial steps and resources.
-- [ ] Re-running seeder is idempotent (no duplicates, no errors).
+- [x] Seeder creates all 5 tracks with initial steps and resources.
+- [x] Re-running seeder is idempotent (no duplicates, no errors).
 
 **Verification:**
-- [ ] `dotnet build Hirable.slnx`
-- [ ] Manual check via `GET /api/tracks`
+- [x] `dotnet build Hirable.slnx`
+- [x] Manual check via `GET /api/tracks`
 
 **Dependencies:** Task 3
 **Files:** `Hirable.EF/Seed/V1TracksSeeder.cs`, `Hirable/Program.cs`
 **Scope:** Small (2 files)
 
 ### Checkpoint: After Tasks 3-4
-- [ ] Build & tests pass; 5 tracks available and enrollable
+- [x] Build & tests pass; 5 tracks available and enrollable
 
 ---
 
