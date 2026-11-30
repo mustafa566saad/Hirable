@@ -108,12 +108,12 @@
 **Description:** Extend `FinishExamSessionCommand` and `GetSessionResultQuery` to compute per-skill/topic performance and return `Strengths` and `Weaknesses`.
 
 **Acceptance criteria:**
-- [ ] Finishing an exam returns `Strengths` and `Weaknesses` derived from actual answers.
-- [ ] `GetSessionResultQuery` returns the same persisted feedback.
+- [x] Finishing an exam returns `Strengths` and `Weaknesses` derived from actual answers.
+- [x] `GetSessionResultQuery` returns the same persisted feedback.
 
 **Verification:**
-- [ ] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj --filter ExamFeedback`
-- [ ] `dotnet build Hirable.slnx`
+- [x] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj --filter ExamFeedback`
+- [x] `dotnet build Hirable.slnx`
 
 **Dependencies:** Task 5
 **Files:** `Hirable.Application/Exams/Dtos/ExamDtos.cs`, `Hirable.Application/Exams/Commands/FinishExamSessionCommand.cs`, `Hirable.Application/Exams/Queries/GetSessionResultQuery.cs`, `tests/Hirable.UnitTests/ExamFeedbackTests.cs`

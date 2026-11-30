@@ -79,6 +79,14 @@ public record SubmitAnswerResponseDto(
     bool IsRecorded);
 
 /// <summary>
+/// Strengths, weaknesses, and next-step recommendations for an exam attempt.
+/// </summary>
+public record ExamFeedbackDto(
+    List<string> Strengths,
+    List<string> Weaknesses,
+    List<string> Recommendations);
+
+/// <summary>
 /// Final graded result of a finished exam session.
 /// </summary>
 public record ExamResultDto(
@@ -93,7 +101,8 @@ public record ExamResultDto(
     DateTimeOffset FinishedAt,
     int TotalQuestions,
     int CorrectAnswersCount,
-    List<QuestionResultDto> Questions);
+    List<QuestionResultDto> Questions,
+    ExamFeedbackDto? Feedback = null);
 
 /// <summary>
 /// Per-question review breakdown inside the final exam result.

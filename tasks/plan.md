@@ -33,7 +33,7 @@ Leverage existing `Hirable.slnx` (`Clean Architecture` + `Modular Monolith` on `
 
 ### Phase 3: Milestone & Placement Exams (`milestone-exams`)
 - [x] **Task 5:** Add configurable attempt limits & cooldown to `StartExamSessionCommand`
-- [ ] **Task 6:** Add Strengths/Weaknesses feedback to `FinishExamSessionCommand` & `GetSessionResultQuery`
+- [x] **Task 6:** Add Strengths/Weaknesses feedback to `FinishExamSessionCommand` & `GetSessionResultQuery`
 - [ ] **Task 7:** Build Skill Placement Exam flow (`StartPlacementExamCommand` + verify skills + mark roadmap steps completed)
 - [ ] **Checkpoint 3:** Exam limits, feedback, and placement verification tests pass
 

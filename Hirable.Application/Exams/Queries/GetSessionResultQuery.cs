@@ -1,6 +1,7 @@
 using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
 using Hirable.Application.Exams.Dtos;
+using Hirable.Application.Exams.Policies;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -51,19 +52,26 @@ public sealed class GetSessionResultQueryHandler(
             .ToList();
 
         var correctCount = session.Answers.Count(a => a.IsCorrect);
+        var scorePercent = session.ScorePercent ?? 0;
+        var feedback = ExamFeedbackCalculator.Build(
+            session.Exam.Skill.Name,
+            scorePercent,
+            session.Exam.PassingScorePercent,
+            questions);
 
         return new ExamResultDto(
             session.Id,
             session.ExamId,
             session.Exam.Title,
             session.Exam.Skill.Name,
-            session.ScorePercent ?? 0,
+            scorePercent,
             session.Passed ?? false,
             session.Exam.PassingScorePercent,
             session.StartedAt,
             session.FinishedAt ?? session.StartedAt,
             session.Answers.Count,
             correctCount,
-            questions);
+            questions,
+            feedback);
     }
 }
