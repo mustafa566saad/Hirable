@@ -52,12 +52,12 @@
 **Description:** Review `GetAllTracksQuery`, `EnrollInTrackCommand`, `GetDeveloperRoadmapQuery`, `CompleteRoadmapStepCommand` and add integration tests covering V1 happy paths and duplicate-enrollment guard.
 
 **Acceptance criteria:**
-- [ ] Enrolling twice in the same track is rejected cleanly.
-- [ ] Roadmap returns ordered steps with resources and updates `RoadmapStepStatus`.
+- [x] Enrolling twice in the same track is rejected cleanly.
+- [x] Roadmap returns ordered steps with resources and updates `RoadmapStepStatus`.
 
 **Verification:**
-- [ ] `dotnet test tests/Hirable.IntegrationTests/Hirable.IntegrationTests.csproj --filter Roadmap`
-- [ ] `dotnet build Hirable.slnx`
+- [x] `dotnet test tests/Hirable.IntegrationTests/Hirable.IntegrationTests.csproj --filter Roadmap`
+- [x] `dotnet build Hirable.slnx`
 
 **Dependencies:** Checkpoint 1
 **Files:** `Hirable.Application/Roadmaps/`, `tests/Hirable.IntegrationTests/RoadmapFlowTests.cs`

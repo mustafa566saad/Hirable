@@ -27,7 +27,7 @@ Leverage existing `Hirable.slnx` (`Clean Architecture` + `Modular Monolith` on `
 - [x] **Checkpoint 1:** Build clean, tests pass, Email + Google auth working, V2 endpoints disabled
 
 ### Phase 2: Tracks & Roadmaps (`roadmaps-and-resources`)
-- [ ] **Task 3:** Verify existing `Tracks`/`Roadmaps` flows and add integration tests
+- [x] **Task 3:** Verify existing `Tracks`/`Roadmaps` flows and add integration tests
 - [ ] **Task 4:** Create idempotent `V1TracksSeeder` for the 5 tracks (`Backend`, `Fullstack`, `Software Architect`, `AI Engineer`, `Project Manager`)
 - [ ] **Checkpoint 2:** 5 tracks seeded, enrollment & roadmap steps/resources verified
 
