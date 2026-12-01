@@ -42,6 +42,8 @@ builder.Services.Configure<FeatureFlagsOptions>(
     builder.Configuration.GetSection(FeatureFlagsOptions.SectionName));
 builder.Services.Configure<ExamSettingsOptions>(
     builder.Configuration.GetSection(ExamSettingsOptions.SectionName));
+builder.Services.Configure<MockInterviewSettingsOptions>(
+    builder.Configuration.GetSection(MockInterviewSettingsOptions.SectionName));
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 

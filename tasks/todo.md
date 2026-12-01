@@ -165,12 +165,12 @@
 **Description:** Add `IAiInterviewService` in `Hirable.Application`, implement `GeminiAiInterviewService` in `Hirable.Infrastructure/AI` with config-driven API key and token/turn limits, and `FakeAiInterviewService` for tests.
 
 **Acceptance criteria:**
-- [ ] `Core` and `Application` have zero direct dependency on Gemini SDK/HTTP details.
-- [ ] API key and limits are read from configuration/env only.
+- [x] `Core` and `Application` have zero direct dependency on Gemini SDK/HTTP details.
+- [x] API key and limits are read from configuration/env only.
 
 **Verification:**
-- [ ] `dotnet build Hirable.slnx`
-- [ ] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj`
+- [x] `dotnet build Hirable.slnx`
+- [x] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj`
 
 **Dependencies:** Task 8
 **Files:** `Hirable.Application/Common/Interfaces/IAiInterviewService.cs`, `Hirable.Infrastructure/AI/GeminiAiInterviewService.cs`, `Hirable.Infrastructure/DependencyInjection.cs`, `tests/Hirable.UnitTests/Fakes/FakeAiInterviewService.cs`

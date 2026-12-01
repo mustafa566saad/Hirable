@@ -1,6 +1,7 @@
 using Amazon;
 using Amazon.SimpleEmail;
 using Hirable.Application.Common.Interfaces;
+using Hirable.Infrastructure.AI;
 using Hirable.Infrastructure.Auth;
 using Hirable.Infrastructure.Cache;
 using Hirable.Infrastructure.Email;
@@ -29,6 +30,7 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.Configure<SesOptions>(configuration.GetSection(SesOptions.SectionName));
         services.Configure<GoogleAuthOptions>(configuration.GetSection(GoogleAuthOptions.SectionName));
+        services.Configure<GeminiOptions>(configuration.GetSection(GeminiOptions.SectionName));
 
         // ── Redis ─────────────────────────────────────────────────────────────
         var redisConnectionString = configuration.GetConnectionString("Redis")
@@ -44,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddSingleton<IGoogleAuthService, GoogleAuthService>();
+        services.AddSingleton<IAiInterviewService, GeminiAiInterviewService>();
 
         // ── Email ─────────────────────────────────────────────────────────────
         if (environment.IsDevelopment())
