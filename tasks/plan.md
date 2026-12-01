@@ -34,11 +34,11 @@ Leverage existing `Hirable.slnx` (`Clean Architecture` + `Modular Monolith` on `
 ### Phase 3: Milestone & Placement Exams (`milestone-exams`)
 - [x] **Task 5:** Add configurable attempt limits & cooldown to `StartExamSessionCommand`
 - [x] **Task 6:** Add Strengths/Weaknesses feedback to `FinishExamSessionCommand` & `GetSessionResultQuery`
-- [ ] **Task 7:** Build Skill Placement Exam flow (`StartPlacementExamCommand` + verify skills + mark roadmap steps completed)
-- [ ] **Checkpoint 3:** Exam limits, feedback, and placement verification tests pass
+- [x] **Task 7:** Build Skill Placement Exam flow (`StartPlacementExamCommand` + verify skills + mark roadmap steps completed)
+- [x] **Checkpoint 3:** Exam limits, feedback, and placement verification tests pass
 
 ### Phase 4: AI Mock Interviews (`ai-mock-interviews`)
-- [ ] **Task 8:** Add `MockInterviewSession`, `MockInterviewMessage`, `MockInterviewReport` entities, EF config & migration
+- [x] **Task 8:** Add `MockInterviewSession`, `MockInterviewMessage`, `MockInterviewReport` entities, EF config & migration
 - [ ] **Task 9:** Define `IAiInterviewService`, implement `GeminiAiInterviewService` in `Infrastructure/AI` + `FakeAiInterviewService`
 - [ ] **Task 10:** Implement `StartMockInterviewCommand` (monthly quota 2–3/month) & `SendInterviewMessageCommand`
 - [ ] **Task 11:** Implement `FinishMockInterviewCommand` (evaluation report), history queries & `MockInterviewController`

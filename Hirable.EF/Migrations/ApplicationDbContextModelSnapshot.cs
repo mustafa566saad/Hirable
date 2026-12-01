@@ -820,6 +820,127 @@ namespace Hirable.EF.migrations
                     b.ToTable("Messages");
                 });
 
+            modelBuilder.Entity("Hirable.Core.Entities.MockInterview.MockInterviewMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TurnNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId", "TurnNumber");
+
+                    b.ToTable("MockInterviewMessages");
+                });
+
+            modelBuilder.Entity("Hirable.Core.Entities.MockInterview.MockInterviewReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("OverallScore")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReadinessLevel")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RecommendedStepsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("StrengthsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WeaknessesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId")
+                        .IsUnique();
+
+                    b.ToTable("MockInterviewReports");
+                });
+
+            modelBuilder.Entity("Hirable.Core.Entities.MockInterview.MockInterviewSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DeveloperProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DifficultyLevel")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("MaxTurns")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TargetRole")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("TrackId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TurnCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrackId");
+
+                    b.HasIndex("DeveloperProfileId", "StartedAt");
+
+                    b.ToTable("MockInterviewSessions");
+                });
+
             modelBuilder.Entity("Hirable.Core.Entities.System.AdminAuditLog", b =>
                 {
                     b.Property<long>("Id")
@@ -1341,6 +1462,46 @@ namespace Hirable.EF.migrations
                     b.Navigation("Sender");
                 });
 
+            modelBuilder.Entity("Hirable.Core.Entities.MockInterview.MockInterviewMessage", b =>
+                {
+                    b.HasOne("Hirable.Core.Entities.MockInterview.MockInterviewSession", "Session")
+                        .WithMany("Messages")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("Hirable.Core.Entities.MockInterview.MockInterviewReport", b =>
+                {
+                    b.HasOne("Hirable.Core.Entities.MockInterview.MockInterviewSession", "Session")
+                        .WithOne("Report")
+                        .HasForeignKey("Hirable.Core.Entities.MockInterview.MockInterviewReport", "SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("Hirable.Core.Entities.MockInterview.MockInterviewSession", b =>
+                {
+                    b.HasOne("Hirable.Core.Entities.Developer.DeveloperProfile", "DeveloperProfile")
+                        .WithMany()
+                        .HasForeignKey("DeveloperProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Hirable.Core.Entities.Catalog.LearningTrack", "Track")
+                        .WithMany()
+                        .HasForeignKey("TrackId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("DeveloperProfile");
+
+                    b.Navigation("Track");
+                });
+
             modelBuilder.Entity("Hirable.Core.Entities.System.AdminAuditLog", b =>
                 {
                     b.HasOne("Hirable.Core.Entities.Identity.ApplicationUser", "AdminUser")
@@ -1502,6 +1663,13 @@ namespace Hirable.EF.migrations
             modelBuilder.Entity("Hirable.Core.Entities.Messaging.Conversation", b =>
                 {
                     b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("Hirable.Core.Entities.MockInterview.MockInterviewSession", b =>
+                {
+                    b.Navigation("Messages");
+
+                    b.Navigation("Report");
                 });
 #pragma warning restore 612, 618
         }

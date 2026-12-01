@@ -3,6 +3,7 @@ using Hirable.Core.Entities.Company;
 using Hirable.Core.Entities.Developer;
 using Hirable.Core.Entities.Exam;
 using Hirable.Core.Entities.Messaging;
+using Hirable.Core.Entities.MockInterview;
 using Hirable.Core.Entities.System;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,6 +39,11 @@ public interface IApplicationDbContext
     DbSet<ExamSession> ExamSessions { get; }
     DbSet<ExamAnswer> ExamAnswers { get; }
     DbSet<AntiCheatLog> AntiCheatLogs { get; }
+
+    // ── AI Mock Interviews ────────────────────────────────────────────────────
+    DbSet<MockInterviewSession> MockInterviewSessions { get; }
+    DbSet<MockInterviewMessage> MockInterviewMessages { get; }
+    DbSet<MockInterviewReport> MockInterviewReports { get; }
 
     // ── B2B Monetization ──────────────────────────────────────────────────────
     DbSet<CreditPackage> CreditPackages { get; }

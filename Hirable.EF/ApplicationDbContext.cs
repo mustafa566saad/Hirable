@@ -6,6 +6,7 @@ using ExamEntity = Hirable.Core.Entities.Exam.Exam;
 using Hirable.Core.Entities.Exam;
 using Hirable.Core.Entities.Identity;
 using Hirable.Core.Entities.Messaging;
+using Hirable.Core.Entities.MockInterview;
 using Hirable.Core.Entities.System;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -44,6 +45,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ExamSession> ExamSessions => Set<ExamSession>();
     public DbSet<ExamAnswer> ExamAnswers => Set<ExamAnswer>();
     public DbSet<AntiCheatLog> AntiCheatLogs => Set<AntiCheatLog>();
+
+    // ── AI Mock Interviews ────────────────────────────────────────────────────
+    public DbSet<MockInterviewSession> MockInterviewSessions => Set<MockInterviewSession>();
+    public DbSet<MockInterviewMessage> MockInterviewMessages => Set<MockInterviewMessage>();
+    public DbSet<MockInterviewReport> MockInterviewReports => Set<MockInterviewReport>();
 
     // ── B2B Monetization ──────────────────────────────────────────────────────
     public DbSet<CreditPackage> CreditPackages => Set<CreditPackage>();
@@ -347,5 +353,50 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         builder.Entity<RoadmapResource>()
             .Property(r => r.ResourceType)
             .HasConversion<string>();
+
+        // ── AI Mock Interviews ────────────────────────────────────────────────
+
+        builder.Entity<MockInterviewSession>(e =>
+        {
+            e.HasIndex(s => new { s.DeveloperProfileId, s.StartedAt });
+
+            e.HasOne(s => s.DeveloperProfile)
+             .WithMany()
+             .HasForeignKey(s => s.DeveloperProfileId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasOne(s => s.Track)
+             .WithMany()
+             .HasForeignKey(s => s.TrackId)
+             .OnDelete(DeleteBehavior.SetNull);
+
+            e.Property(s => s.Status).HasConversion<string>();
+            e.Property(s => s.TargetRole).HasMaxLength(150);
+            e.Property(s => s.DifficultyLevel).HasMaxLength(50);
+        });
+
+        builder.Entity<MockInterviewMessage>(e =>
+        {
+            e.HasIndex(m => new { m.SessionId, m.TurnNumber });
+
+            e.HasOne(m => m.Session)
+             .WithMany(s => s.Messages)
+             .HasForeignKey(m => m.SessionId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            e.Property(m => m.Role).HasConversion<string>();
+        });
+
+        builder.Entity<MockInterviewReport>(e =>
+        {
+            e.HasIndex(r => r.SessionId).IsUnique();
+
+            e.HasOne(r => r.Session)
+             .WithOne(s => s.Report)
+             .HasForeignKey<MockInterviewReport>(r => r.SessionId)
+             .OnDelete(DeleteBehavior.Cascade);
+
+            e.Property(r => r.ReadinessLevel).HasMaxLength(100);
+        });
     }
 }

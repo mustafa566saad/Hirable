@@ -148,12 +148,12 @@
 **Description:** Create `MockInterviewSession`, `MockInterviewMessage`, and `MockInterviewReport` in `Hirable.Core`, configure in `Hirable.EF`, and generate EF migration.
 
 **Acceptance criteria:**
-- [ ] Entities have zero external dependencies in `Hirable.Core`.
-- [ ] EF migration generates and compiles cleanly.
+- [x] Entities have zero external dependencies in `Hirable.Core`.
+- [x] EF migration generates and compiles cleanly.
 
 **Verification:**
-- [ ] `dotnet build Hirable.slnx`
-- [ ] `dotnet ef migrations add AddMockInterviews --project Hirable.EF --startup-project Hirable`
+- [x] `dotnet build Hirable.slnx`
+- [x] `dotnet ef migrations add AddMockInterviews --project Hirable.EF --startup-project Hirable`
 
 **Dependencies:** Checkpoint 3
 **Files:** `Hirable.Core/Entities/MockInterview/MockInterviewSession.cs`, `MockInterviewMessage.cs`, `MockInterviewReport.cs`, `Hirable.EF/AppDbContext.cs`
