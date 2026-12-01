@@ -182,12 +182,12 @@
 **Description:** Implement `StartMockInterviewCommand` enforcing configurable monthly quota (default 3/month) and `SendInterviewMessageCommand` managing interactive follow-ups within max turns.
 
 **Acceptance criteria:**
-- [ ] Exceeding monthly quota is rejected with renewal date.
-- [ ] Messages persist in `MockInterviewMessage` and respect `MaxTurnsPerSession`.
+- [x] Exceeding monthly quota is rejected with renewal date.
+- [x] Messages persist in `MockInterviewMessage` and respect `MaxTurnsPerSession`.
 
 **Verification:**
-- [ ] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj --filter MockInterviewQuota`
-- [ ] `dotnet build Hirable.slnx`
+- [x] `dotnet test tests/Hirable.UnitTests/Hirable.UnitTests.csproj --filter MockInterviewQuota`
+- [x] `dotnet build Hirable.slnx`
 
 **Dependencies:** Task 9
 **Files:** `Hirable.Application/MockInterviews/Commands/StartMockInterviewCommand.cs`, `SendInterviewMessageCommand.cs`, `Hirable.Application/MockInterviews/Dtos/MockInterviewDtos.cs`, `tests/Hirable.UnitTests/MockInterviewQuotaTests.cs`
