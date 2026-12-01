@@ -41,8 +41,8 @@ Leverage existing `Hirable.slnx` (`Clean Architecture` + `Modular Monolith` on `
 - [x] **Task 8:** Add `MockInterviewSession`, `MockInterviewMessage`, `MockInterviewReport` entities, EF config & migration
 - [x] **Task 9:** Define `IAiInterviewService`, implement `GeminiAiInterviewService` in `Infrastructure/AI` + `FakeAiInterviewService`
 - [x] **Task 10:** Implement `StartMockInterviewCommand` (monthly quota 2–3/month) & `SendInterviewMessageCommand`
-- [ ] **Task 11:** Implement `FinishMockInterviewCommand` (evaluation report), history queries & `MockInterviewController`
-- [ ] **Checkpoint 4 (V1 Complete):** Full build & all unit/integration tests pass
+- [x] **Task 11:** Implement `FinishMockInterviewCommand` (evaluation report), history queries & `MockInterviewController`
+- [x] **Checkpoint 4 (V1 Complete):** Full build & all unit/integration tests pass
 
 ## Risks & Mitigations
 | Risk | Impact | Mitigation |
