@@ -2,13 +2,13 @@ using FluentValidation;
 using Hirable.Application.Auth.Dtos;
 using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
+using Hirable.Application.Common.Security;
 using Microsoft.Extensions.Configuration;
 using Hirable.Core.Entities.Developer;
 using Hirable.Core.Entities.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
-using System.Net;
 
 namespace Hirable.Application.Auth.Commands;
 
@@ -121,9 +121,7 @@ public sealed class RegisterDeveloperCommandHandler(
         try
         {
             var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
-            var encodedToken = WebUtility.UrlEncode(token); // UrlEncode converts '+' → '%2B', safe for browser clicks
-            var appUrl = configuration["AppUrl"] ?? "http://localhost:5148";
-            var link = $"{appUrl}/api/auth/confirm-email?userId={user.Id}&token={encodedToken}";
+            var link = EmailConfirmationLinkBuilder.Build(configuration, user.Id, token);
 
             var html = $"""
                 <h2>Welcome to Hirable!</h2>

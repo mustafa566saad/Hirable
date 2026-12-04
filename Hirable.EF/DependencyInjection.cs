@@ -50,14 +50,18 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Seeds the four application roles (Developer, HR, ApprovedHR, Admin) and the default Administrator.
+    /// Seeds the four application roles (Developer, HR, ApprovedHR, Admin) and optionally bootstraps
+    /// an initial Administrator from configuration when no Admin account exists yet.
     /// Call once at app startup after the app is built.
     /// </summary>
-    public static async Task SeedRolesAsync(this IServiceProvider serviceProvider)
+    public static async Task SeedRolesAsync(
+        this IServiceProvider serviceProvider,
+        IConfiguration? configuration = null)
     {
         using var scope = serviceProvider.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var config = configuration ?? scope.ServiceProvider.GetService<IConfiguration>();
 
         string[] roles = ["Developer", "HR", "ApprovedHR", "Admin"];
         foreach (var role in roles)
@@ -66,37 +70,49 @@ public static class DependencyInjection
                 await roleManager.CreateAsync(new IdentityRole<Guid>(role));
         }
 
-        // ── Default Administrator ─────────────────────────────────────────────
-        const string adminEmail = "m.msaad566j@gmail.com";
-        const string adminUserName = "Mustafa_Saad";
-        const string adminPassword = "Mustafa2005@#";
+        // Bootstrap an initial Administrator only when no Admin exists AND explicit credentials
+        // are supplied via environment/configuration secrets. Never re-elevate revoked accounts.
+        var existingAdmins = await userManager.GetUsersInRoleAsync("Admin");
+        if (existingAdmins.Count > 0 || config is null)
+            return;
 
-        var adminUser = await userManager.FindByEmailAsync(adminEmail)
-            ?? await userManager.FindByNameAsync(adminUserName);
+        var adminEmail = config["SeedAdmin:Email"]?.Trim();
+        var adminUserName = config["SeedAdmin:UserName"]?.Trim();
+        var adminPassword = config["SeedAdmin:Password"];
 
-        if (adminUser is null)
+        if (string.IsNullOrWhiteSpace(adminEmail) ||
+            string.IsNullOrWhiteSpace(adminUserName) ||
+            string.IsNullOrWhiteSpace(adminPassword))
         {
-            adminUser = new ApplicationUser
-            {
-                Id = Guid.NewGuid(),
-                UserName = adminUserName,
-                Email = adminEmail,
-                EmailConfirmed = true,
-                CreatedAt = DateTimeOffset.UtcNow
-            };
-
-            var createResult = await userManager.CreateAsync(adminUser, adminPassword);
-            if (createResult.Succeeded)
-            {
-                await userManager.AddToRoleAsync(adminUser, "Admin");
-            }
+            return;
         }
-        else
+
+        var existingUser = await userManager.FindByEmailAsync(adminEmail)
+            ?? await userManager.FindByNameAsync(adminUserName);
+        if (existingUser is not null)
+            return;
+
+        var adminUser = new ApplicationUser
         {
-            if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
-            {
-                await userManager.AddToRoleAsync(adminUser, "Admin");
-            }
+            Id = Guid.NewGuid(),
+            UserName = adminUserName,
+            Email = adminEmail,
+            EmailConfirmed = true,
+            CreatedAt = DateTimeOffset.UtcNow
+        };
+
+        var createResult = await userManager.CreateAsync(adminUser, adminPassword);
+        if (!createResult.Succeeded)
+        {
+            var errors = string.Join(", ", createResult.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Failed to bootstrap initial admin account: {errors}");
+        }
+
+        var roleResult = await userManager.AddToRoleAsync(adminUser, "Admin");
+        if (!roleResult.Succeeded)
+        {
+            var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Failed to assign Admin role to bootstrapped user: {errors}");
         }
     }
 }

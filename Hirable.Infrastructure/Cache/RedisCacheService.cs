@@ -18,6 +18,13 @@ public sealed class RedisCacheService(IConnectionMultiplexer redis) : ICacheServ
     }
 
     /// <inheritdoc />
+    public async Task<string?> GetAndRemoveAsync(string key, CancellationToken ct = default)
+    {
+        var value = await _db.StringGetDeleteAsync(key);
+        return value.HasValue ? value.ToString() : null;
+    }
+
+    /// <inheritdoc />
     public async Task SetAsync(string key, string value, TimeSpan expiry, CancellationToken ct = default)
     {
         await _db.StringSetAsync(key, value, expiry);

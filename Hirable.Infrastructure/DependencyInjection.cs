@@ -63,9 +63,7 @@ public static class DependencyInjection
         }
 
         // ── JWT Bearer Authentication ─────────────────────────────────────────
-        var jwtSection = configuration.GetSection(JwtOptions.SectionName);
-        var jwtOptions = jwtSection.Get<JwtOptions>()
-            ?? throw new InvalidOperationException("JWT options are not configured.");
+        var jwtOptions = ValidateJwtOptions(configuration, environment);
 
         services.AddAuthentication(options =>
         {
@@ -80,6 +78,7 @@ public static class DependencyInjection
                 ValidateAudience = true,
                 ValidateLifetime = true,
                 ValidateIssuerSigningKey = true,
+                ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                 ValidIssuer = jwtOptions.Issuer,
                 ValidAudience = jwtOptions.Audience,
                 IssuerSigningKey = new SymmetricSecurityKey(
@@ -96,5 +95,44 @@ public static class DependencyInjection
             .AddPolicy("Admin", p => p.RequireRole("Admin"));
 
         return services;
+    }
+
+    private static readonly string[] PlaceholderSecretMarkers =
+    [
+        "CHANGE_ME",
+        "REPLACE_WITH"
+    ];
+
+    /// <summary>
+    /// Validates JWT configuration at startup, enforcing secret length and rejecting committed placeholders
+    /// outside Development environments.
+    /// </summary>
+    public static JwtOptions ValidateJwtOptions(IConfiguration configuration, IHostEnvironment environment)
+    {
+        var jwtSection = configuration.GetSection(JwtOptions.SectionName);
+        var jwtOptions = jwtSection.Get<JwtOptions>()
+            ?? throw new InvalidOperationException("JWT options are not configured.");
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.Issuer))
+            throw new InvalidOperationException("Jwt:Issuer must be configured.");
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.Audience))
+            throw new InvalidOperationException("Jwt:Audience must be configured.");
+
+        if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey) ||
+            Encoding.UTF8.GetByteCount(jwtOptions.SecretKey) < 32)
+        {
+            throw new InvalidOperationException("Jwt:SecretKey must be at least 32 UTF-8 bytes (256 bits).");
+        }
+
+        if (!environment.IsDevelopment() &&
+            PlaceholderSecretMarkers.Any(marker =>
+                jwtOptions.SecretKey.Contains(marker, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException(
+                "Jwt:SecretKey cannot use a committed placeholder value outside Development environments.");
+        }
+
+        return jwtOptions;
     }
 }

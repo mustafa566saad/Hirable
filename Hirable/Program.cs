@@ -50,7 +50,7 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // ── Seed Roles & Initial Data ──────────────────────────────────────────────────
-await app.Services.SeedRolesAsync();
+await app.Services.SeedRolesAsync(app.Configuration);
 await app.Services.SeedInitialDataAsync();
 await app.Services.SeedV1TracksAsync();
 

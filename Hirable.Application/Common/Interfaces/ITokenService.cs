@@ -28,6 +28,12 @@ public interface ITokenService
     Task<Guid> ValidateRefreshTokenAsync(string refreshToken, CancellationToken ct = default);
 
     /// <summary>
+    /// Atomically validates and consumes (deletes) the refresh token in a single operation
+    /// to prevent concurrent replay races during rotation.
+    /// </summary>
+    Task<Guid> ConsumeRefreshTokenAsync(string refreshToken, CancellationToken ct = default);
+
+    /// <summary>
     /// Revokes a refresh token by removing it from Redis.
     /// </summary>
     Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken ct = default);

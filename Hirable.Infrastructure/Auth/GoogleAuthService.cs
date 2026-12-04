@@ -40,6 +40,12 @@ public sealed class GoogleAuthService : IGoogleAuthService, IDisposable
         if (string.IsNullOrWhiteSpace(idToken))
             return null;
 
+        if (string.IsNullOrWhiteSpace(_options.ClientId))
+        {
+            _logger.LogError("GoogleAuth:ClientId is not configured; failing closed on Google ID token verification.");
+            return null;
+        }
+
         try
         {
             var url = $"{TokenInfoEndpoint}{Uri.EscapeDataString(idToken)}";
@@ -51,14 +57,13 @@ public sealed class GoogleAuthService : IGoogleAuthService, IDisposable
             if (payload is null || string.IsNullOrWhiteSpace(payload.Subject) || string.IsNullOrWhiteSpace(payload.Email))
                 return null;
 
-            if (!string.IsNullOrWhiteSpace(_options.ClientId) &&
-                !string.Equals(payload.Audience, _options.ClientId, StringComparison.Ordinal))
+            if (!string.Equals(payload.Audience, _options.ClientId, StringComparison.Ordinal))
             {
                 _logger.LogWarning("Google ID token audience mismatch.");
                 return null;
             }
 
-            if (long.TryParse(payload.Expiration, out var expUnix) &&
+            if (!long.TryParse(payload.Expiration, out var expUnix) ||
                 DateTimeOffset.FromUnixTimeSeconds(expUnix) <= DateTimeOffset.UtcNow)
             {
                 return null;

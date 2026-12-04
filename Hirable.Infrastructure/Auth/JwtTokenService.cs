@@ -82,6 +82,18 @@ public sealed class JwtTokenService(
     }
 
     /// <inheritdoc />
+    public async Task<Guid> ConsumeRefreshTokenAsync(string refreshToken, CancellationToken ct = default)
+    {
+        var key = RefreshKey(refreshToken);
+        var userIdStr = await cache.GetAndRemoveAsync(key, ct);
+
+        if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId))
+            throw new UnauthorizedAccessException("Refresh token is invalid or has expired.");
+
+        return userId;
+    }
+
+    /// <inheritdoc />
     public async Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken ct = default)
     {
         await cache.RemoveAsync(RefreshKey(refreshToken), ct);

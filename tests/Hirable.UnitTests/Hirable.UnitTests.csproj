@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Hirable.Application\Hirable.Application.csproj" />
     <ProjectReference Include="..\..\Hirable.Core\Hirable.Core.csproj" />
+    <ProjectReference Include="..\..\Hirable.Infrastructure\Hirable.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

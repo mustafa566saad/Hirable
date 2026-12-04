@@ -8,6 +8,9 @@ public interface ICacheService
     /// <summary>Gets a value by key. Returns null if the key does not exist or has expired.</summary>
     Task<string?> GetAsync(string key, CancellationToken ct = default);
 
+    /// <summary>Atomically retrieves and deletes a key (single-use consumption).</summary>
+    Task<string?> GetAndRemoveAsync(string key, CancellationToken ct = default);
+
     /// <summary>Sets a string value with an absolute expiry.</summary>
     Task SetAsync(string key, string value, TimeSpan expiry, CancellationToken ct = default);
 

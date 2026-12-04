@@ -62,6 +62,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     /// <response code="400">Validation failed.</response>
     /// <response code="401">Invalid credentials or account locked.</response>
     [HttpPost("login")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -80,6 +81,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     /// <response code="400">Validation failed.</response>
     /// <response code="401">Invalid or unverified Google ID token.</response>
     [HttpPost("google")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -97,6 +99,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     /// <response code="200">Tokens refreshed successfully.</response>
     /// <response code="401">Refresh token invalid or expired.</response>
     [HttpPost("refresh")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AuthResponse>> Refresh(
@@ -122,20 +125,20 @@ public sealed class AuthController(ISender sender) : ControllerBase
         return NoContent();
     }
 
-    // ── GET /api/auth/confirm-email ───────────────────────────────────────────
+    // ── POST /api/auth/confirm-email ──────────────────────────────────────────
 
-    /// <summary>Confirm email address via the link sent during registration.</summary>
+    /// <summary>Confirm email address using the userId and token submitted via POST body.</summary>
     /// <response code="200">Email confirmed successfully.</response>
     /// <response code="400">Invalid or expired confirmation token.</response>
-    [HttpGet("confirm-email")]
+    [HttpPost("confirm-email")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ConfirmEmail(
-        [FromQuery] Guid userId,
-        [FromQuery] string token,
+        [FromBody] ConfirmEmailCommand command,
         CancellationToken ct)
     {
-        await sender.Send(new ConfirmEmailCommand(userId, token), ct);
+        await sender.Send(command, ct);
         return Ok(new { message = "Email confirmed successfully." });
     }
 

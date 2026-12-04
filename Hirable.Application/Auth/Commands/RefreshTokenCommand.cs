@@ -34,17 +34,17 @@ public sealed class RefreshTokenCommandHandler(
 {
     public async Task<AuthResponse> Handle(RefreshTokenCommand request, CancellationToken ct)
     {
-        // 1. Validate old refresh token → get owner's userId
-        var userId = await tokenService.ValidateRefreshTokenAsync(request.RefreshToken, ct);
+        // 1. Atomically validate and consume old refresh token (prevents concurrent replay races)
+        var userId = await tokenService.ConsumeRefreshTokenAsync(request.RefreshToken, ct);
 
-        // 2. Revoke old token (rotation — prevents replay attacks)
-        await tokenService.RevokeRefreshTokenAsync(request.RefreshToken, ct);
-
-        // 3. Load user
+        // 2. Load user and verify account is not locked out
         var user = await userManager.FindByIdAsync(userId.ToString())
             ?? throw new UnauthorizedAccessException("User not found.");
 
-        // 4. Issue new token pair
+        if (await userManager.IsLockedOutAsync(user))
+            throw new UnauthorizedAccessException("Account is temporarily locked. Please try again later.");
+
+        // 3. Issue new token pair
         var roles = await userManager.GetRolesAsync(user);
         var newAccessToken = tokenService.GenerateAccessToken(user, roles);
         var newRefreshToken = await tokenService.GenerateRefreshTokenAsync(user.Id, ct);

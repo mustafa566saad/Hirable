@@ -42,14 +42,30 @@ public sealed class GoogleLoginCommandHandler(
     public async Task<AuthResponse> Handle(GoogleLoginCommand request, CancellationToken ct)
     {
         var googleUser = await googleAuthService.ValidateIdTokenAsync(request.IdToken, ct);
-        if (googleUser is null || !googleUser.EmailVerified || string.IsNullOrWhiteSpace(googleUser.Email))
+        if (googleUser is null ||
+            !googleUser.EmailVerified ||
+            string.IsNullOrWhiteSpace(googleUser.Subject) ||
+            string.IsNullOrWhiteSpace(googleUser.Email))
+        {
             throw new UnauthorizedAccessException("Invalid or unverified Google ID token.");
+        }
 
         var email = googleUser.Email.Trim();
-        var user = await userManager.FindByEmailAsync(email);
+
+        // Always resolve by immutable external provider + subject (sub) first;
+        // never auto-link or authenticate an existing local/privileged account by email alone.
+        var user = await userManager.FindByLoginAsync(GoogleProvider, googleUser.Subject);
+        IList<string> roles;
 
         if (user is null)
         {
+            var existingByEmail = await userManager.FindByEmailAsync(email);
+            if (existingByEmail is not null)
+            {
+                throw new UnauthorizedAccessException(
+                    "An account with this email already exists. Please sign in using your password credentials.");
+            }
+
             user = new ApplicationUser
             {
                 UserName = email,
@@ -65,8 +81,20 @@ public sealed class GoogleLoginCommandHandler(
                 throw new BusinessRuleException($"Failed to create user via Google Sign-In: {errors}");
             }
 
-            await userManager.AddToRoleAsync(user, DeveloperRole);
-            await userManager.AddLoginAsync(user, new UserLoginInfo(GoogleProvider, googleUser.Subject, GoogleProvider));
+            var roleResult = await userManager.AddToRoleAsync(user, DeveloperRole);
+            if (!roleResult.Succeeded)
+            {
+                var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                throw new BusinessRuleException($"Failed to assign role via Google Sign-In: {errors}");
+            }
+
+            var loginResult = await userManager.AddLoginAsync(
+                user, new UserLoginInfo(GoogleProvider, googleUser.Subject, GoogleProvider));
+            if (!loginResult.Succeeded)
+            {
+                var errors = string.Join(", ", loginResult.Errors.Select(e => e.Description));
+                throw new BusinessRuleException($"Failed to bind Google login: {errors}");
+            }
 
             var profile = new DeveloperProfile
             {
@@ -78,12 +106,19 @@ public sealed class GoogleLoginCommandHandler(
             db.DeveloperProfiles.Add(profile);
             await db.SaveChangesAsync(ct);
 
-            logger.LogInformation("Developer registered via Google: UserId={UserId}, Email={Email}", user.Id, user.Email);
+            roles = [DeveloperRole];
+            logger.LogInformation("Developer registered via Google: UserId={UserId}", user.Id);
         }
         else
         {
             if (await userManager.IsLockedOutAsync(user))
                 throw new UnauthorizedAccessException("Account is temporarily locked. Please try again later.");
+
+            roles = await userManager.GetRolesAsync(user);
+            if (roles.Any(r => !string.Equals(r, DeveloperRole, StringComparison.Ordinal)))
+            {
+                throw new UnauthorizedAccessException("Google Sign-In is only supported for developer accounts.");
+            }
 
             if (!user.EmailConfirmed)
                 user.EmailConfirmed = true;
@@ -91,16 +126,9 @@ public sealed class GoogleLoginCommandHandler(
             user.LastLoginAt = DateTimeOffset.UtcNow;
             await userManager.UpdateAsync(user);
 
-            var existingLogins = await userManager.GetLoginsAsync(user);
-            if (!existingLogins.Any(l => l.LoginProvider == GoogleProvider))
-            {
-                await userManager.AddLoginAsync(user, new UserLoginInfo(GoogleProvider, googleUser.Subject, GoogleProvider));
-            }
-
-            logger.LogInformation("User logged in via Google: UserId={UserId}, Email={Email}", user.Id, user.Email);
+            logger.LogInformation("Developer logged in via Google: UserId={UserId}", user.Id);
         }
 
-        var roles = await userManager.GetRolesAsync(user);
         var accessToken = tokenService.GenerateAccessToken(user, roles);
         var refreshToken = await tokenService.GenerateRefreshTokenAsync(user.Id, ct);
 
