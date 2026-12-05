@@ -14,6 +14,9 @@ public interface ICacheService
     /// <summary>Sets a string value with an absolute expiry.</summary>
     Task SetAsync(string key, string value, TimeSpan expiry, CancellationToken ct = default);
 
+    /// <summary>Atomically sets a key only if it does not already exist (distributed lock acquisition).</summary>
+    Task<bool> TrySetIfNotExistsAsync(string key, string value, TimeSpan expiry, CancellationToken ct = default);
+
     /// <summary>Removes a key from the cache.</summary>
     Task RemoveAsync(string key, CancellationToken ct = default);
 

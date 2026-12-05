@@ -2,6 +2,7 @@ using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
 using Hirable.Application.Exams.Dtos;
 using Hirable.Application.Exams.Policies;
+using Hirable.Core.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,6 +39,12 @@ public sealed class GetSessionResultQueryHandler(
         if (session.DeveloperProfile.UserId != currentUser.UserId.Value && !currentUser.IsInRole("Admin"))
         {
             throw new ForbiddenException("You cannot view results for another developer's exam session.");
+        }
+
+        if (session.Status != ExamSessionStatus.Completed)
+        {
+            throw new BusinessRuleException(
+                $"Exam results are not available while session status is {session.Status}.");
         }
 
         var questions = session.Answers

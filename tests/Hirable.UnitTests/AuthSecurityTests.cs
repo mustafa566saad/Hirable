@@ -184,6 +184,9 @@ public class AuthSecurityTests
             return Task.CompletedTask;
         }
 
+        public Task<bool> TrySetIfNotExistsAsync(string key, string value, TimeSpan expiry, CancellationToken ct = default)
+            => Task.FromResult(_store.TryAdd(key, value));
+
         public Task RemoveAsync(string key, CancellationToken ct = default)
         {
             _store.TryRemove(key, out _);

@@ -59,4 +59,12 @@ public interface IApplicationDbContext
     DbSet<AdminAuditLog> AdminAuditLogs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Executes an operation inside a Serializable database transaction when backed by a relational
+    /// provider (skipped transparently on EF InMemory), closing check-then-act concurrency races.
+    /// </summary>
+    Task<T> ExecuteInSerializableTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> action,
+        CancellationToken cancellationToken = default);
 }

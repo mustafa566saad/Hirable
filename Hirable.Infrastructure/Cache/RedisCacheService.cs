@@ -31,6 +31,12 @@ public sealed class RedisCacheService(IConnectionMultiplexer redis) : ICacheServ
     }
 
     /// <inheritdoc />
+    public async Task<bool> TrySetIfNotExistsAsync(string key, string value, TimeSpan expiry, CancellationToken ct = default)
+    {
+        return await _db.StringSetAsync(key, value, expiry, When.NotExists);
+    }
+
+    /// <inheritdoc />
     public async Task RemoveAsync(string key, CancellationToken ct = default)
     {
         await _db.KeyDeleteAsync(key);

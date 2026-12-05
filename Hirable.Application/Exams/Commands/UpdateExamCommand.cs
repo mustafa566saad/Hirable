@@ -2,6 +2,7 @@ using FluentValidation;
 using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
 using Hirable.Application.Exams.Dtos;
+using Hirable.Core.Enums;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -64,6 +65,11 @@ public sealed class UpdateExamCommandHandler(IApplicationDbContext db)
             throw new NotFoundException("Exam", request.Id);
         }
 
+        if (request.IsActive && !exam.Skill.IsActive)
+        {
+            throw new BusinessRuleException("Cannot activate an exam whose associated skill is inactive.");
+        }
+
         exam.Title = request.Title.Trim();
         exam.Description = request.Description?.Trim();
         exam.DurationMinutes = request.DurationMinutes;
@@ -71,6 +77,23 @@ public sealed class UpdateExamCommandHandler(IApplicationDbContext db)
         exam.TotalQuestions = request.TotalQuestions;
         exam.DifficultyLevel = request.DifficultyLevel.Trim();
         exam.IsActive = request.IsActive;
+
+        if (!request.IsActive)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var activeSessions = await db.ExamSessions
+                .Where(s =>
+                    s.ExamId == exam.Id &&
+                    (s.Status == ExamSessionStatus.Started || s.Status == ExamSessionStatus.InProgress))
+                .ToListAsync(ct);
+
+            foreach (var session in activeSessions)
+            {
+                session.Status = ExamSessionStatus.Terminated;
+                session.FinishedAt = now;
+                session.TerminationReason = "Exam deactivated by administrator.";
+            }
+        }
 
         await db.SaveChangesAsync(ct);
 

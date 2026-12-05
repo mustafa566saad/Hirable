@@ -64,6 +64,21 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
 
+    public async Task<T> ExecuteInSerializableTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> action,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Database.IsRelational())
+            return await action(cancellationToken);
+
+        await using var transaction = await Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable,
+            cancellationToken);
+        var result = await action(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -181,6 +196,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         // ExamSession → DeveloperProfile / Exam (no cascade on both to avoid multiple paths)
         builder.Entity<ExamSession>(e =>
         {
+            e.HasIndex(es => new { es.DeveloperProfileId, es.ExamId })
+             .IsUnique()
+             .HasDatabaseName("IX_ExamSessions_DeveloperProfileId_ExamId_Active")
+             .HasFilter("[Status] IN ('Started', 'InProgress')");
+
             e.HasOne(es => es.DeveloperProfile)
              .WithMany(dp => dp.ExamSessions)
              .HasForeignKey(es => es.DeveloperProfileId)
@@ -195,6 +215,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         // ExamAnswer → ExamSession / ExamQuestion
         builder.Entity<ExamAnswer>(e =>
         {
+            e.Property(ea => ea.SubmittedAnswer).HasMaxLength(10_000);
+
             e.HasOne(ea => ea.ExamSession)
              .WithMany(es => es.Answers)
              .HasForeignKey(ea => ea.ExamSessionId)

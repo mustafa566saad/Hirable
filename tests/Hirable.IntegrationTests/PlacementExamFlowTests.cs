@@ -171,6 +171,7 @@ public class PlacementExamFlowTests
         public Task<string?> GetAsync(string key, CancellationToken ct = default) => Task.FromResult<string?>(null);
         public Task<string?> GetAndRemoveAsync(string key, CancellationToken ct = default) => Task.FromResult<string?>(null);
         public Task SetAsync(string key, string value, TimeSpan expiry, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<bool> TrySetIfNotExistsAsync(string key, string value, TimeSpan expiry, CancellationToken ct = default) => Task.FromResult(true);
         public Task RemoveAsync(string key, CancellationToken ct = default) => Task.CompletedTask;
         public Task<bool> ExistsAsync(string key, CancellationToken ct = default) => Task.FromResult(false);
     }

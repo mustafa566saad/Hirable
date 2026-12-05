@@ -26,6 +26,9 @@ public class ExamSession
     /// <summary>Reason code when session was forcefully terminated by anti-cheat engine.</summary>
     public string? TerminationReason { get; set; }
 
+    /// <summary>JSON array of QuestionIds assigned when this session was started.</summary>
+    public string? AssignedQuestionIdsJson { get; set; }
+
     // ── Proctoring metadata ────────────────────────────────────────────────────
     public string? IpAddress { get; set; }
     public string? UserAgent { get; set; }

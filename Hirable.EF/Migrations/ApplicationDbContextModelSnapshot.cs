@@ -586,6 +586,7 @@ namespace Hirable.EF.migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("SubmittedAnswer")
+                        .HasMaxLength(10000)
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
@@ -647,6 +648,9 @@ namespace Hirable.EF.migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AssignedQuestionIdsJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<Guid>("DeveloperProfileId")
                         .HasColumnType("uniqueidentifier");
 
@@ -684,6 +688,11 @@ namespace Hirable.EF.migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExamId");
+
+                    b.HasIndex("DeveloperProfileId", "ExamId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ExamSessions_DeveloperProfileId_ExamId_Active")
+                        .HasFilter("[Status] IN ('Started', 'InProgress')");
 
                     b.HasIndex("DeveloperProfileId", "ExamId", "Status");
 

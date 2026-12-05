@@ -64,7 +64,7 @@ public sealed class StartPlacementExamCommandHandler(
         var skills = await db.Skills
             .Include(s => s.Exams)
                 .ThenInclude(e => e.Questions)
-            .Where(s => distinctSkillIds.Contains(s.Id))
+            .Where(s => distinctSkillIds.Contains(s.Id) && s.IsActive)
             .ToDictionaryAsync(s => s.Id, ct);
 
         var items = new List<PlacementSkillSessionDto>();

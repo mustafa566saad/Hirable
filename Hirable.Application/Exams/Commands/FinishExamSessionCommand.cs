@@ -65,133 +65,161 @@ public sealed class FinishExamSessionCommandHandler(
 
         var now = DateTimeOffset.UtcNow;
 
-        // If not already graded, compute score
-        if (session.Status != ExamSessionStatus.Completed)
+        if (session.Status == ExamSessionStatus.Completed)
         {
-            var exam = session.Exam;
-            var answeredQuestions = session.Answers.ToList();
+            return MapToResultDto(session);
+        }
 
-            // Total points from all questions that were part of this exam attempt
-            var questionIdsInSession = answeredQuestions.Select(a => a.QuestionId).ToHashSet();
-            var totalPossiblePoints = exam.Questions
-                .Where(q => q.IsActive && questionIdsInSession.Contains(q.Id))
+        if (session.Status == ExamSessionStatus.Terminated)
+        {
+            throw new BusinessRuleException("This exam session was terminated and cannot be completed or graded.");
+        }
+
+        if (session.Status == ExamSessionStatus.Expired)
+        {
+            throw new BusinessRuleException("This exam session has expired and cannot be graded.");
+        }
+
+        var expiresAt = session.StartedAt.AddMinutes(session.Exam.DurationMinutes);
+        if (now > expiresAt)
+        {
+            session.Status = ExamSessionStatus.Expired;
+            session.FinishedAt = expiresAt;
+            await db.SaveChangesAsync(ct);
+            throw new BusinessRuleException("The exam time limit has expired.");
+        }
+
+        if (!session.Exam.IsActive || !session.Exam.Skill.IsActive)
+        {
+            throw new BusinessRuleException("This exam or its associated skill is no longer active.");
+        }
+
+        // Only Started / InProgress sessions within time limit proceed to grading
+        var exam = session.Exam;
+        var answeredQuestions = session.Answers.ToList();
+
+        // Total points must cover ALL questions assigned to this session (not only answered ones)
+        var assignedIds = SessionQuestionHelper.ParseAssignedQuestionIds(session.AssignedQuestionIdsJson)?.ToHashSet();
+        var totalPossiblePoints = assignedIds is { Count: > 0 }
+            ? exam.Questions
+                .Where(q => q.IsActive && assignedIds.Contains(q.Id))
+                .Sum(q => q.Points)
+            : exam.Questions
+                .Where(q => q.IsActive)
+                .Take(exam.TotalQuestions > 0 ? exam.TotalQuestions : exam.Questions.Count(q => q.IsActive))
                 .Sum(q => q.Points);
 
-            if (totalPossiblePoints == 0)
+        var pointsEarned = answeredQuestions
+            .Where(a => a.Question.IsActive && (assignedIds is null || assignedIds.Contains(a.QuestionId)))
+            .Sum(a => a.PointsAwarded);
+        var scorePercent = totalPossiblePoints > 0
+            ? (int)Math.Round((decimal)pointsEarned * 100 / totalPossiblePoints, MidpointRounding.AwayFromZero)
+            : 0;
+        var passed = scorePercent >= exam.PassingScorePercent;
+
+        session.Status = ExamSessionStatus.Completed;
+        session.FinishedAt = now;
+        session.ScorePercent = scorePercent;
+        session.Passed = passed;
+
+        // Update DeveloperSkill verification
+        var devSkill = session.DeveloperProfile.Skills
+            .FirstOrDefault(ds => ds.SkillId == exam.SkillId);
+
+        if (devSkill is null)
+        {
+            devSkill = new DeveloperSkill
             {
-                totalPossiblePoints = exam.Questions.Where(q => q.IsActive).Take(exam.TotalQuestions).Sum(q => q.Points);
-            }
-
-            var pointsEarned = answeredQuestions.Sum(a => a.PointsAwarded);
-            var scorePercent = totalPossiblePoints > 0
-                ? (int)Math.Round((decimal)pointsEarned * 100 / totalPossiblePoints, MidpointRounding.AwayFromZero)
-                : 0;
-            var passed = scorePercent >= exam.PassingScorePercent;
-
-            session.Status = ExamSessionStatus.Completed;
-            session.FinishedAt = now;
-            session.ScorePercent = scorePercent;
-            session.Passed = passed;
-
-            // Update DeveloperSkill verification
-            var devSkill = session.DeveloperProfile.Skills
-                .FirstOrDefault(ds => ds.SkillId == exam.SkillId);
-
-            if (devSkill is null)
-            {
-                devSkill = new DeveloperSkill
-                {
-                    DeveloperProfileId = session.DeveloperProfileId,
-                    SkillId = exam.SkillId,
-                    VerificationStatus = passed ? VerificationStatus.Passed : VerificationStatus.Failed,
-                    BestScore = scorePercent,
-                    VerifiedByExamSessionId = passed ? session.Id : null,
-                    VerifiedAt = passed ? now : null
-                };
-                db.DeveloperSkills.Add(devSkill);
-            }
-            else
-            {
-                if (passed)
-                {
-                    devSkill.VerificationStatus = VerificationStatus.Passed;
-                    devSkill.VerifiedByExamSessionId = session.Id;
-                    devSkill.VerifiedAt = now;
-                }
-                else if (devSkill.VerificationStatus != VerificationStatus.Passed)
-                {
-                    devSkill.VerificationStatus = VerificationStatus.Failed;
-                }
-
-                if (scorePercent > devSkill.BestScore)
-                {
-                    devSkill.BestScore = scorePercent;
-                }
-            }
-
-            // If passed, also unlock any matching roadmap steps for active enrollments
+                DeveloperProfileId = session.DeveloperProfileId,
+                SkillId = exam.SkillId,
+                VerificationStatus = passed ? VerificationStatus.Passed : VerificationStatus.Failed,
+                BestScore = scorePercent,
+                VerifiedByExamSessionId = passed ? session.Id : null,
+                VerifiedAt = passed ? now : null
+            };
+            db.DeveloperSkills.Add(devSkill);
+        }
+        else
+        {
             if (passed)
             {
-                var matchingSteps = await db.RoadmapSteps
-                    .Include(rs => rs.Enrollment)
-                        .ThenInclude(e => e.RoadmapSteps)
-                            .ThenInclude(s => s.TrackSkill)
-                    .Include(rs => rs.TrackSkill)
-                    .Where(rs =>
-                        rs.Enrollment.DeveloperProfileId == session.DeveloperProfileId &&
-                        rs.TrackSkill.SkillId == exam.SkillId &&
-                        rs.Status != RoadmapStepStatus.Verified)
-                    .ToListAsync(ct);
+                devSkill.VerificationStatus = VerificationStatus.Passed;
+                devSkill.VerifiedByExamSessionId = session.Id;
+                devSkill.VerifiedAt = now;
+            }
+            else if (devSkill.VerificationStatus != VerificationStatus.Passed)
+            {
+                devSkill.VerificationStatus = VerificationStatus.Failed;
+            }
 
-                foreach (var step in matchingSteps)
+            if (scorePercent > devSkill.BestScore)
+            {
+                devSkill.BestScore = scorePercent;
+            }
+        }
+
+        // If passed, also unlock any matching roadmap steps for active enrollments
+        if (passed)
+        {
+            var matchingSteps = await db.RoadmapSteps
+                .Include(rs => rs.Enrollment)
+                    .ThenInclude(e => e.RoadmapSteps)
+                        .ThenInclude(s => s.TrackSkill)
+                .Include(rs => rs.TrackSkill)
+                .Where(rs =>
+                    rs.Enrollment.DeveloperProfileId == session.DeveloperProfileId &&
+                    rs.TrackSkill.SkillId == exam.SkillId &&
+                    rs.Status != RoadmapStepStatus.Verified)
+                .ToListAsync(ct);
+
+            foreach (var step in matchingSteps)
+            {
+                step.Status = RoadmapStepStatus.Verified;
+                step.ScorePercent = scorePercent;
+                step.ExamSessionId = session.Id;
+                step.CompletedAt = now;
+
+                var enrollment = step.Enrollment;
+                var orderedSteps = enrollment.RoadmapSteps.OrderBy(s => s.TrackSkill.StageOrder).ToList();
+                var nextLocked = orderedSteps
+                    .FirstOrDefault(s => s.TrackSkill.StageOrder > step.TrackSkill.StageOrder && s.Status == RoadmapStepStatus.Locked);
+
+                if (nextLocked is not null)
                 {
-                    step.Status = RoadmapStepStatus.Verified;
-                    step.ScorePercent = scorePercent;
-                    step.ExamSessionId = session.Id;
-                    step.CompletedAt = now;
+                    nextLocked.Status = RoadmapStepStatus.Available;
+                    nextLocked.UnlockedAt = now;
+                }
 
-                    var enrollment = step.Enrollment;
-                    var orderedSteps = enrollment.RoadmapSteps.OrderBy(s => s.TrackSkill.StageOrder).ToList();
-                    var nextLocked = orderedSteps
-                        .FirstOrDefault(s => s.TrackSkill.StageOrder > step.TrackSkill.StageOrder && s.Status == RoadmapStepStatus.Locked);
-
-                    if (nextLocked is not null)
-                    {
-                        nextLocked.Status = RoadmapStepStatus.Available;
-                        nextLocked.UnlockedAt = now;
-                    }
-
-                    var total = orderedSteps.Count;
-                    var verified = orderedSteps.Count(s => s.Status == RoadmapStepStatus.Verified);
-                    enrollment.ProgressPercent = total > 0 ? (verified * 100) / total : 0;
-                    if (total > 0 && verified == total)
-                    {
-                        enrollment.Status = TrackEnrollmentStatus.Completed;
-                        enrollment.CompletedAt = now;
-                    }
+                var total = orderedSteps.Count;
+                var verified = orderedSteps.Count(s => s.Status == RoadmapStepStatus.Verified);
+                enrollment.ProgressPercent = total > 0 ? (verified * 100) / total : 0;
+                if (total > 0 && verified == total)
+                {
+                    enrollment.Status = TrackEnrollmentStatus.Completed;
+                    enrollment.CompletedAt = now;
                 }
             }
-
-            // Create in-app notification
-            db.Notifications.Add(new Notification
-            {
-                UserId = session.DeveloperProfile.UserId,
-                Type = NotificationType.ExamResult,
-                Title = $"Exam Result: {exam.Title}",
-                Body = $"You scored {scorePercent}%. {(passed ? "Congratulations! Your skill is verified." : "Keep practicing and try again!")}",
-                ActionUrl = $"/exams/results/{session.Id}",
-                CreatedAt = now
-            });
-
-            await db.SaveChangesAsync(ct);
-
-            // Clean up Redis lock
-            try
-            {
-                await cache.RemoveAsync($"exam:lock:{session.DeveloperProfileId}:{exam.Id}");
-            }
-            catch { /* non-critical */ }
         }
+
+        // Create in-app notification
+        db.Notifications.Add(new Notification
+        {
+            UserId = session.DeveloperProfile.UserId,
+            Type = NotificationType.ExamResult,
+            Title = $"Exam Result: {exam.Title}",
+            Body = $"You scored {scorePercent}%. {(passed ? "Congratulations! Your skill is verified." : "Keep practicing and try again!")}",
+            ActionUrl = $"/exams/results/{session.Id}",
+            CreatedAt = now
+        });
+
+        await db.SaveChangesAsync(ct);
+
+        // Clean up Redis lock
+        try
+        {
+            await cache.RemoveAsync($"exam:lock:{session.DeveloperProfileId}:{exam.Id}");
+        }
+        catch { /* non-critical */ }
 
         return MapToResultDto(session);
     }

@@ -3,6 +3,7 @@ using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
 using Hirable.Application.Common.Security;
 using Hirable.Application.Exams.Dtos;
+using Hirable.Application.Exams.Policies;
 using Hirable.Core.Entities.Exam;
 using Hirable.Core.Enums;
 using MediatR;
@@ -30,7 +31,8 @@ public sealed class SubmitAnswerCommandValidator : AbstractValidator<SubmitAnswe
             .NotEmpty().WithMessage("Valid question ID is required.");
 
         RuleFor(x => x.SubmittedAnswer)
-            .NotEmpty().WithMessage("Submitted answer cannot be empty.");
+            .NotEmpty().WithMessage("Submitted answer cannot be empty.")
+            .MaximumLength(10_000).WithMessage("Submitted answer cannot exceed 10,000 characters.");
     }
 }
 
@@ -50,6 +52,7 @@ public sealed class SubmitAnswerCommandHandler(
 
         var session = await db.ExamSessions
             .Include(s => s.Exam)
+                .ThenInclude(e => e.Skill)
             .Include(s => s.DeveloperProfile)
             .Include(s => s.Answers)
             .FirstOrDefaultAsync(s => s.Id == request.ExamSessionId, ct);
@@ -62,6 +65,11 @@ public sealed class SubmitAnswerCommandHandler(
         if (session.DeveloperProfile.UserId != currentUser.UserId.Value)
         {
             throw new ForbiddenException("You cannot submit answers for another developer's exam session.");
+        }
+
+        if (!session.Exam.IsActive || !session.Exam.Skill.IsActive)
+        {
+            throw new BusinessRuleException("This exam or its associated skill is no longer active.");
         }
 
         if (session.Status != ExamSessionStatus.Started && session.Status != ExamSessionStatus.InProgress)
@@ -79,8 +87,14 @@ public sealed class SubmitAnswerCommandHandler(
             throw new BusinessRuleException("The exam time limit has expired.");
         }
 
+        var assignedIds = SessionQuestionHelper.ParseAssignedQuestionIds(session.AssignedQuestionIdsJson);
+        if (assignedIds is not null && !assignedIds.Contains(request.QuestionId))
+        {
+            throw new BusinessRuleException("Question is not part of this exam session.");
+        }
+
         var question = await db.ExamQuestions
-            .FirstOrDefaultAsync(q => q.Id == request.QuestionId && q.ExamId == session.ExamId, ct);
+            .FirstOrDefaultAsync(q => q.Id == request.QuestionId && q.ExamId == session.ExamId && q.IsActive, ct);
 
         if (question is null)
         {
