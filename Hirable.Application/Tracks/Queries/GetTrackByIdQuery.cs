@@ -8,11 +8,15 @@ namespace Hirable.Application.Tracks.Queries;
 
 public record GetTrackByIdQuery(int Id) : IRequest<TrackDetailDto>;
 
-public sealed class GetTrackByIdQueryHandler(IApplicationDbContext db)
+public sealed class GetTrackByIdQueryHandler(
+    IApplicationDbContext db,
+    ICurrentUserService? currentUser = null)
     : IRequestHandler<GetTrackByIdQuery, TrackDetailDto>
 {
     public async Task<TrackDetailDto> Handle(GetTrackByIdQuery request, CancellationToken ct)
     {
+        var isAdmin = currentUser?.IsInRole("Admin") == true;
+
         var track = await db.LearningTracks
             .AsNoTracking()
             .Include(t => t.TrackSkills)
@@ -20,7 +24,7 @@ public sealed class GetTrackByIdQueryHandler(IApplicationDbContext db)
                     .ThenInclude(s => s.Category)
             .Include(t => t.TrackSkills)
                 .ThenInclude(ts => ts.Resources)
-            .FirstOrDefaultAsync(t => t.Id == request.Id, ct);
+            .FirstOrDefaultAsync(t => t.Id == request.Id && (isAdmin || t.IsActive), ct);
 
         if (track is null)
         {
@@ -28,6 +32,7 @@ public sealed class GetTrackByIdQueryHandler(IApplicationDbContext db)
         }
 
         var skills = track.TrackSkills
+            .Where(ts => isAdmin || ts.Skill.IsActive)
             .OrderBy(ts => ts.StageOrder)
             .Select(ts => new TrackSkillDetailDto(
                 ts.Id,

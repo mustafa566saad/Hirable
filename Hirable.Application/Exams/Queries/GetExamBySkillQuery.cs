@@ -8,20 +8,24 @@ namespace Hirable.Application.Exams.Queries;
 public record GetExamBySkillQuery(int? SkillId = null, bool IncludeInactive = false)
     : IRequest<List<ExamDto>>;
 
-public sealed class GetExamBySkillQueryHandler(IApplicationDbContext db)
+public sealed class GetExamBySkillQueryHandler(
+    IApplicationDbContext db,
+    ICurrentUserService? currentUser = null)
     : IRequestHandler<GetExamBySkillQuery, List<ExamDto>>
 {
     public async Task<List<ExamDto>> Handle(GetExamBySkillQuery request, CancellationToken ct)
     {
+        var allowInactive = request.IncludeInactive && currentUser?.IsInRole("Admin") == true;
+
         var query = db.Exams
             .AsNoTracking()
             .Include(e => e.Skill)
             .Include(e => e.Questions)
             .AsQueryable();
 
-        if (!request.IncludeInactive)
+        if (!allowInactive)
         {
-            query = query.Where(e => e.IsActive);
+            query = query.Where(e => e.IsActive && e.Skill.IsActive);
         }
 
         if (request.SkillId.HasValue)

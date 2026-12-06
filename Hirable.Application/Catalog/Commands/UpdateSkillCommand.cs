@@ -3,6 +3,7 @@ using FluentValidation;
 using Hirable.Application.Catalog.Dtos;
 using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
+using Hirable.Application.Common.Security;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -41,6 +42,7 @@ public sealed class UpdateSkillCommandValidator : AbstractValidator<UpdateSkillC
 
         RuleFor(x => x.IconUrl)
             .MaximumLength(500).WithMessage("Icon URL cannot exceed 500 characters.")
+            .Must(UrlValidationHelper.IsValidHttpUrl).WithMessage("Icon URL must be a valid http/https URL.")
             .When(x => !string.IsNullOrEmpty(x.IconUrl));
 
         RuleFor(x => x.Description)

@@ -8,12 +8,15 @@ namespace Hirable.Application.Tracks.Queries;
 
 public record GetTrackBySlugQuery(string Slug) : IRequest<TrackDetailDto>;
 
-public sealed class GetTrackBySlugQueryHandler(IApplicationDbContext db)
+public sealed class GetTrackBySlugQueryHandler(
+    IApplicationDbContext db,
+    ICurrentUserService? currentUser = null)
     : IRequestHandler<GetTrackBySlugQuery, TrackDetailDto>
 {
     public async Task<TrackDetailDto> Handle(GetTrackBySlugQuery request, CancellationToken ct)
     {
         var slug = request.Slug.Trim().ToLowerInvariant();
+        var isAdmin = currentUser?.IsInRole("Admin") == true;
 
         var track = await db.LearningTracks
             .AsNoTracking()
@@ -22,7 +25,7 @@ public sealed class GetTrackBySlugQueryHandler(IApplicationDbContext db)
                     .ThenInclude(s => s.Category)
             .Include(t => t.TrackSkills)
                 .ThenInclude(ts => ts.Resources)
-            .FirstOrDefaultAsync(t => t.Slug.ToLower() == slug, ct);
+            .FirstOrDefaultAsync(t => t.Slug.ToLower() == slug && (isAdmin || t.IsActive), ct);
 
         if (track is null)
         {
@@ -30,6 +33,7 @@ public sealed class GetTrackBySlugQueryHandler(IApplicationDbContext db)
         }
 
         var skills = track.TrackSkills
+            .Where(ts => isAdmin || ts.Skill.IsActive)
             .OrderBy(ts => ts.StageOrder)
             .Select(ts => new TrackSkillDetailDto(
                 ts.Id,

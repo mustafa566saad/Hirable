@@ -8,15 +8,19 @@ namespace Hirable.Application.Catalog.Queries;
 
 public record GetSkillByIdQuery(int Id) : IRequest<SkillDto>;
 
-public sealed class GetSkillByIdQueryHandler(IApplicationDbContext db)
+public sealed class GetSkillByIdQueryHandler(
+    IApplicationDbContext db,
+    ICurrentUserService? currentUser = null)
     : IRequestHandler<GetSkillByIdQuery, SkillDto>
 {
     public async Task<SkillDto> Handle(GetSkillByIdQuery request, CancellationToken ct)
     {
+        var isAdmin = currentUser?.IsInRole("Admin") == true;
+
         var skill = await db.Skills
             .AsNoTracking()
             .Include(s => s.Category)
-            .Where(s => s.Id == request.Id)
+            .Where(s => s.Id == request.Id && (isAdmin || s.IsActive))
             .Select(s => new SkillDto(
                 s.Id,
                 s.CategoryId,

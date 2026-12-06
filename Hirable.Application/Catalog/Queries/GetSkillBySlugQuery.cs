@@ -8,17 +8,20 @@ namespace Hirable.Application.Catalog.Queries;
 
 public record GetSkillBySlugQuery(string Slug) : IRequest<SkillDto>;
 
-public sealed class GetSkillBySlugQueryHandler(IApplicationDbContext db)
+public sealed class GetSkillBySlugQueryHandler(
+    IApplicationDbContext db,
+    ICurrentUserService? currentUser = null)
     : IRequestHandler<GetSkillBySlugQuery, SkillDto>
 {
     public async Task<SkillDto> Handle(GetSkillBySlugQuery request, CancellationToken ct)
     {
         var slug = request.Slug.Trim().ToLowerInvariant();
+        var isAdmin = currentUser?.IsInRole("Admin") == true;
 
         var skill = await db.Skills
             .AsNoTracking()
             .Include(s => s.Category)
-            .Where(s => s.Slug.ToLower() == slug)
+            .Where(s => s.Slug.ToLower() == slug && (isAdmin || s.IsActive))
             .Select(s => new SkillDto(
                 s.Id,
                 s.CategoryId,

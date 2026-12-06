@@ -28,7 +28,8 @@ public sealed class ExamController(ISender sender) : ControllerBase
         [FromQuery] bool includeInactive = false,
         CancellationToken ct = default)
     {
-        var result = await sender.Send(new GetExamBySkillQuery(skillId, includeInactive), ct);
+        var allowInactive = includeInactive && User.IsInRole("Admin");
+        var result = await sender.Send(new GetExamBySkillQuery(skillId, allowInactive), ct);
         return Ok(result);
     }
 

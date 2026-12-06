@@ -27,7 +27,8 @@ public sealed class LearningTracksController(ISender sender) : ControllerBase
         [FromQuery] bool includeInactive = false,
         CancellationToken ct = default)
     {
-        var result = await sender.Send(new GetAllTracksQuery(includeInactive), ct);
+        var allowInactive = includeInactive && User.IsInRole("Admin");
+        var result = await sender.Send(new GetAllTracksQuery(allowInactive), ct);
         return Ok(result);
     }
 

@@ -1,6 +1,7 @@
 using FluentValidation;
 using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
+using Hirable.Application.Common.Security;
 using Hirable.Application.Tracks.Dtos;
 using Hirable.Core.Entities.Catalog;
 using Hirable.Core.Enums;
@@ -33,7 +34,8 @@ public sealed class AddRoadmapResourceCommandValidator : AbstractValidator<AddRo
 
         RuleFor(x => x.Url)
             .NotEmpty().WithMessage("Resource URL is required.")
-            .MaximumLength(1000).WithMessage("URL cannot exceed 1000 characters.");
+            .MaximumLength(1000).WithMessage("URL cannot exceed 1000 characters.")
+            .Must(UrlValidationHelper.IsValidHttpUrl).WithMessage("Resource URL must be a valid http/https URL.");
     }
 }
 

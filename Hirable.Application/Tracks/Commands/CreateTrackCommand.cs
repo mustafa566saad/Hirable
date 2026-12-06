@@ -2,6 +2,7 @@ using FluentValidation;
 using Hirable.Application.Common;
 using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
+using Hirable.Application.Common.Security;
 using Hirable.Application.Tracks.Dtos;
 using Hirable.Core.Entities.Catalog;
 using MediatR;
@@ -33,6 +34,7 @@ public sealed class CreateTrackCommandValidator : AbstractValidator<CreateTrackC
 
         RuleFor(x => x.IconUrl)
             .MaximumLength(500).WithMessage("Icon URL cannot exceed 500 characters.")
+            .Must(UrlValidationHelper.IsValidHttpUrl).WithMessage("Icon URL must be a valid http/https URL.")
             .When(x => !string.IsNullOrEmpty(x.IconUrl));
     }
 }

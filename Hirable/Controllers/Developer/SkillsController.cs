@@ -26,7 +26,8 @@ public sealed class SkillsController(ISender sender) : ControllerBase
         [FromQuery] bool includeInactive = false,
         CancellationToken ct = default)
     {
-        var result = await sender.Send(new GetAllSkillsQuery(categoryId, search, includeInactive), ct);
+        var allowInactive = includeInactive && User.IsInRole("Admin");
+        var result = await sender.Send(new GetAllSkillsQuery(categoryId, search, allowInactive), ct);
         return Ok(result);
     }
 

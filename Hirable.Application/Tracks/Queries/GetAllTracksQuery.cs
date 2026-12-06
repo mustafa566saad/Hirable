@@ -7,16 +7,20 @@ namespace Hirable.Application.Tracks.Queries;
 
 public record GetAllTracksQuery(bool IncludeInactive = false) : IRequest<List<TrackSummaryDto>>;
 
-public sealed class GetAllTracksQueryHandler(IApplicationDbContext db)
+public sealed class GetAllTracksQueryHandler(
+    IApplicationDbContext db,
+    ICurrentUserService? currentUser = null)
     : IRequestHandler<GetAllTracksQuery, List<TrackSummaryDto>>
 {
     public async Task<List<TrackSummaryDto>> Handle(GetAllTracksQuery request, CancellationToken ct)
     {
+        var allowInactive = request.IncludeInactive && currentUser?.IsInRole("Admin") == true;
+
         var query = db.LearningTracks
             .AsNoTracking()
             .AsQueryable();
 
-        if (!request.IncludeInactive)
+        if (!allowInactive)
         {
             query = query.Where(t => t.IsActive);
         }

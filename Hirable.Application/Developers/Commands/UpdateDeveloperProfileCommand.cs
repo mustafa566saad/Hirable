@@ -1,6 +1,7 @@
 using FluentValidation;
 using Hirable.Application.Common.Exceptions;
 using Hirable.Application.Common.Interfaces;
+using Hirable.Application.Common.Security;
 using Hirable.Application.Developers.Dtos;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -39,7 +40,9 @@ public sealed class UpdateDeveloperProfileCommandValidator : AbstractValidator<U
             .MaximumLength(30).WithMessage("Phone number cannot exceed 30 characters.");
 
         RuleFor(x => x.AvatarUrl)
-            .MaximumLength(500).WithMessage("Avatar URL cannot exceed 500 characters.");
+            .MaximumLength(500).WithMessage("Avatar URL cannot exceed 500 characters.")
+            .Must(UrlValidationHelper.IsValidHttpUrl).WithMessage("Avatar URL must be a valid http/https URL.")
+            .When(x => !string.IsNullOrEmpty(x.AvatarUrl));
 
         RuleFor(x => x.CountryCode)
             .MaximumLength(5).WithMessage("Country code cannot exceed 5 characters.");
@@ -55,23 +58,19 @@ public sealed class UpdateDeveloperProfileCommandValidator : AbstractValidator<U
 
         RuleFor(x => x.GithubUrl)
             .MaximumLength(255).WithMessage("GitHub URL cannot exceed 255 characters.")
-            .Must(BeValidHttpUrl).WithMessage("GitHub URL must be a valid http/https URL.")
+            .Must(UrlValidationHelper.IsValidHttpUrl).WithMessage("GitHub URL must be a valid http/https URL.")
             .When(x => !string.IsNullOrEmpty(x.GithubUrl));
 
         RuleFor(x => x.LinkedInUrl)
             .MaximumLength(255).WithMessage("LinkedIn URL cannot exceed 255 characters.")
-            .Must(BeValidHttpUrl).WithMessage("LinkedIn URL must be a valid http/https URL.")
+            .Must(UrlValidationHelper.IsValidHttpUrl).WithMessage("LinkedIn URL must be a valid http/https URL.")
             .When(x => !string.IsNullOrEmpty(x.LinkedInUrl));
 
         RuleFor(x => x.PortfolioUrl)
             .MaximumLength(255).WithMessage("Portfolio URL cannot exceed 255 characters.")
-            .Must(BeValidHttpUrl).WithMessage("Portfolio URL must be a valid http/https URL.")
+            .Must(UrlValidationHelper.IsValidHttpUrl).WithMessage("Portfolio URL must be a valid http/https URL.")
             .When(x => !string.IsNullOrEmpty(x.PortfolioUrl));
     }
-
-    private static bool BeValidHttpUrl(string? url)
-        => Uri.TryCreate(url, UriKind.Absolute, out var uri)
-           && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 }
 
 // ── Handler ───────────────────────────────────────────────────────────────────

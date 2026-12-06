@@ -54,15 +54,15 @@ public sealed class RegisterCompanyCommandValidator : AbstractValidator<Register
 
         RuleFor(x => x.CompanyWebsite)
             .MaximumLength(500)
-            .Must(u => u is null || Uri.TryCreate(u, UriKind.Absolute, out _))
-            .WithMessage("Company website must be a valid URL.")
-            .When(x => x.CompanyWebsite is not null);
+            .Must(UrlValidationHelper.IsValidHttpUrl)
+            .WithMessage("Company website must be a valid http/https URL.")
+            .When(x => !string.IsNullOrEmpty(x.CompanyWebsite));
 
         RuleFor(x => x.KycDocumentUrl)
             .MaximumLength(1000)
-            .Must(u => u is null || Uri.TryCreate(u, UriKind.Absolute, out _))
-            .WithMessage("KYC document URL must be a valid URL.")
-            .When(x => x.KycDocumentUrl is not null);
+            .Must(UrlValidationHelper.IsValidHttpUrl)
+            .WithMessage("KYC document URL must be a valid http/https URL.")
+            .When(x => !string.IsNullOrEmpty(x.KycDocumentUrl));
     }
 }
 
