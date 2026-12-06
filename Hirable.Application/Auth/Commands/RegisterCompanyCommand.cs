@@ -26,7 +26,7 @@ public record RegisterCompanyCommand(
     string? CompanyWebsite,
     string? TaxId,
     string? CommercialRegNumber,
-    string? KycDocumentUrl) : IRequest<AuthResponse>;
+    string? KycDocumentUrl) : IRequest<RegistrationResponse>;
 
 // ── Validator ─────────────────────────────────────────────────────────────────
 
@@ -70,75 +70,90 @@ public sealed class RegisterCompanyCommandValidator : AbstractValidator<Register
 
 public sealed class RegisterCompanyCommandHandler(
     UserManager<ApplicationUser> userManager,
-    ITokenService tokenService,
     IEmailService emailService,
     IApplicationDbContext db,
     IConfiguration configuration,
-    ILogger<RegisterCompanyCommandHandler> logger)
-    : IRequestHandler<RegisterCompanyCommand, AuthResponse>
+    ILogger<RegisterCompanyCommandHandler> logger,
+    ICacheService? cache = null)
+    : IRequestHandler<RegisterCompanyCommand, RegistrationResponse>
 {
     private const string HrRole = "HR";
+    private const string AcceptedMessage =
+        "If this email is eligible, a confirmation link has been sent. Please verify your email before signing in.";
 
-    public async Task<AuthResponse> Handle(RegisterCompanyCommand request, CancellationToken ct)
+    public async Task<RegistrationResponse> Handle(RegisterCompanyCommand request, CancellationToken ct)
     {
-        // 1. Ensure email is unique
-        var existing = await userManager.FindByEmailAsync(request.Email);
+        var email = request.Email.Trim();
+
+        // 1. Check uniqueness without leaking account existence (anti-enumeration)
+        var existing = await userManager.FindByEmailAsync(email);
         if (existing is not null)
-            throw new BusinessRuleException($"Email '{request.Email}' is already registered.");
+            return new RegistrationResponse(AcceptedMessage);
 
-        // 2. Create the Identity user
-        var user = new ApplicationUser
+        // 2. Atomically provision Identity user, HR role, and CompanyProfile
+        var user = await db.ExecuteInSerializableTransactionAsync(async innerCt =>
         {
-            UserName = request.Email,
-            Email = request.Email,
-        };
+            var newUser = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+            };
 
-        var identityResult = await userManager.CreateAsync(user, request.Password);
-        if (!identityResult.Succeeded)
-        {
-            var errors = string.Join(", ", identityResult.Errors.Select(e => e.Description));
-            throw new BusinessRuleException($"Failed to create user: {errors}");
-        }
+            var identityResult = await userManager.CreateAsync(newUser, request.Password);
+            if (!identityResult.Succeeded)
+            {
+                var errors = string.Join(", ", identityResult.Errors.Select(e => e.Description));
+                throw new BusinessRuleException($"Failed to create user: {errors}");
+            }
 
-        // 3. Assign HR role (KYC pending — elevated to ApprovedHR after admin review)
-        await userManager.AddToRoleAsync(user, HrRole);
+            var roleResult = await userManager.AddToRoleAsync(newUser, HrRole);
+            if (!roleResult.Succeeded)
+            {
+                var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                throw new BusinessRuleException($"Failed to assign role: {errors}");
+            }
 
-        // 4. Create CompanyProfile with KYC data
-        var profile = new CompanyProfile
-        {
-            UserId = user.Id,
-            CompanyName = request.CompanyName,
-            CompanyWebsite = request.CompanyWebsite,
-            TaxId = request.TaxId,
-            CommercialRegNumber = request.CommercialRegNumber,
-            KycDocumentUrl = request.KycDocumentUrl,
-            KycStatus = KycStatus.Pending,
-            KycSubmittedAt = request.KycDocumentUrl is not null ? DateTimeOffset.UtcNow : null,
-        };
+            var profile = new CompanyProfile
+            {
+                UserId = newUser.Id,
+                CompanyName = request.CompanyName.Trim(),
+                CompanyWebsite = request.CompanyWebsite,
+                TaxId = request.TaxId,
+                CommercialRegNumber = request.CommercialRegNumber,
+                KycDocumentUrl = request.KycDocumentUrl,
+                KycStatus = KycStatus.Pending,
+                KycSubmittedAt = request.KycDocumentUrl is not null ? DateTimeOffset.UtcNow : null,
+            };
 
-        db.CompanyProfiles.Add(profile);
-        await db.SaveChangesAsync(ct);
+            db.CompanyProfiles.Add(profile);
+            await db.SaveChangesAsync(innerCt);
+            return newUser;
+        }, ct);
 
-        logger.LogInformation("Company registered: UserId={UserId}, Company={CompanyName}, KycStatus=Pending",
-            user.Id, request.CompanyName);
+        logger.LogInformation("Company registered (pending email confirmation): UserId={UserId}, KycStatus=Pending",
+            user.Id);
 
-        // 5. Send email verification
+        // 3. Send email verification (never issue JWT before EmailConfirmed)
         await SendVerificationEmailAsync(user, ct);
 
-        // 6. Issue tokens
-        var roles = new List<string> { HrRole };
-        var accessToken = tokenService.GenerateAccessToken(user, roles);
-        var refreshToken = await tokenService.GenerateRefreshTokenAsync(user.Id, ct);
-
-        return new AuthResponse(
-            AccessToken: accessToken,
-            RefreshToken: refreshToken,
-            ExpiresAt: DateTimeOffset.UtcNow.Add(tokenService.AccessTokenExpiry),
-            Roles: [HrRole]);
+        return new RegistrationResponse(AcceptedMessage);
     }
 
     private async Task SendVerificationEmailAsync(ApplicationUser user, CancellationToken ct)
     {
+        if (cache is not null)
+        {
+            try
+            {
+                await cache.TrySetIfNotExistsAsync(
+                    $"auth:resend-cooldown:{user.Id}",
+                    "1",
+                    TimeSpan.FromSeconds(60),
+                    ct);
+            }
+            catch { /* non-fatal */ }
+        }
+
         try
         {
             var token = await userManager.GenerateEmailConfirmationTokenAsync(user);

@@ -180,12 +180,47 @@ public sealed class GeminiAiInterviewService : IAiInterviewService, IDisposable
             ?? throw new InvalidOperationException("Failed to deserialize Gemini evaluation response.");
 
         var clampedScore = Math.Clamp(parsed.OverallScore, 0, 100);
+        var normalizedReadiness = NormalizeReadinessLevel(parsed.ReadinessLevel, clampedScore);
+        var normalizedSummary = string.IsNullOrWhiteSpace(parsed.Summary)
+            ? "Evaluation summary unavailable."
+            : parsed.Summary.Trim();
+
         return parsed with
         {
             OverallScore = clampedScore,
+            ReadinessLevel = normalizedReadiness,
+            Summary = normalizedSummary,
             Strengths = parsed.Strengths ?? [],
             Weaknesses = parsed.Weaknesses ?? [],
             RecommendedSteps = parsed.RecommendedSteps ?? []
+        };
+    }
+
+    private static readonly string[] AllowedReadinessLevels =
+    [
+        "Not Ready",
+        "Needs Practice",
+        "Job Ready",
+        "Strong"
+    ];
+
+    private static string NormalizeReadinessLevel(string? raw, int clampedScore)
+    {
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            var trimmed = raw.Trim();
+            var matched = AllowedReadinessLevels.FirstOrDefault(
+                allowed => string.Equals(allowed, trimmed, StringComparison.OrdinalIgnoreCase));
+            if (matched is not null)
+                return matched;
+        }
+
+        return clampedScore switch
+        {
+            >= 85 => "Strong",
+            >= 65 => "Job Ready",
+            >= 40 => "Needs Practice",
+            _ => "Not Ready"
         };
     }
 

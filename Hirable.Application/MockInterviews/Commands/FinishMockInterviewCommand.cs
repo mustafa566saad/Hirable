@@ -52,16 +52,44 @@ public sealed class FinishMockInterviewCommandHandler(
         if (session.Status == MockInterviewStatus.Completed && session.Report is not null)
             return MapReportDto(session.Report);
 
+        if (session.Status == MockInterviewStatus.Evaluating)
+            throw new BusinessRuleException("Evaluation is already in progress for this session.");
+
+        if (session.Status != MockInterviewStatus.InProgress)
+            throw new BusinessRuleException($"Cannot finish mock interview session in status {session.Status}.");
+
+        // Atomically claim evaluation in DB BEFORE invoking paid external Gemini evaluation
+        session.Status = MockInterviewStatus.Evaluating;
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            throw new BusinessRuleException("Evaluation is already in progress for this session.");
+        }
+
         var history = session.Messages
             .OrderBy(m => m.CreatedAt)
             .Select(m => new AiInterviewTurnInput(m.Role.ToString(), m.Content))
             .ToList();
 
-        var evaluation = await aiInterviewService.EvaluateInterviewAsync(
-            session.TargetRole,
-            session.DifficultyLevel,
-            history,
-            ct);
+        AiInterviewEvaluation evaluation;
+        try
+        {
+            evaluation = await aiInterviewService.EvaluateInterviewAsync(
+                session.TargetRole,
+                session.DifficultyLevel,
+                history,
+                ct);
+        }
+        catch
+        {
+            // Revert claim on transient AI failure so the session is not stuck in Evaluating
+            session.Status = MockInterviewStatus.InProgress;
+            await db.SaveChangesAsync(CancellationToken.None);
+            throw;
+        }
 
         var now = DateTimeOffset.UtcNow;
         session.Status = MockInterviewStatus.Completed;
@@ -81,7 +109,14 @@ public sealed class FinishMockInterviewCommandHandler(
         };
 
         db.MockInterviewReports.Add(report);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            throw new BusinessRuleException("Evaluation was already finalized for this session.");
+        }
 
         return MapReportDto(report);
     }

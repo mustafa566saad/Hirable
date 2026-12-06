@@ -5,6 +5,7 @@ using Hirable.EF;
 using Hirable.EF.Seed;
 using Hirable.Infrastructure;
 using Hirable.Middleware;
+using System.Threading.RateLimiting;
 
 EnvFileLoader.Load();
 
@@ -47,6 +48,24 @@ builder.Services.Configure<MockInterviewSettingsOptions>(
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth-preauth", httpContext =>
+    {
+        var ipKey = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ipKey,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+    });
+});
+
 var app = builder.Build();
 
 // ── Seed Roles & Initial Data ──────────────────────────────────────────────────
@@ -70,6 +89,8 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

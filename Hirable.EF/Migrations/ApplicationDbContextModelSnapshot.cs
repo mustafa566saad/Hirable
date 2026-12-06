@@ -844,7 +844,7 @@ namespace Hirable.EF.migrations
 
                     b.Property<string>("Role")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uniqueidentifier");
@@ -854,7 +854,8 @@ namespace Hirable.EF.migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SessionId", "TurnNumber");
+                    b.HasIndex("SessionId", "TurnNumber", "Role")
+                        .IsUnique();
 
                     b.ToTable("MockInterviewMessages");
                 });
@@ -927,6 +928,7 @@ namespace Hirable.EF.migrations
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -939,6 +941,7 @@ namespace Hirable.EF.migrations
                         .HasColumnType("int");
 
                     b.Property<int>("TurnCount")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.HasKey("Id");

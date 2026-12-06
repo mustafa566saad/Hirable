@@ -14,12 +14,12 @@ namespace Hirable.Application.Auth.Commands;
 
 // ── Command ───────────────────────────────────────────────────────────────────
 
-/// <summary>Registers a new developer account and returns JWT tokens.</summary>
+/// <summary>Registers a new developer account and dispatches an email verification link.</summary>
 public record RegisterDeveloperCommand(
     string Email,
     string Password,
     string FirstName,
-    string LastName) : IRequest<AuthResponse>;
+    string LastName) : IRequest<RegistrationResponse>;
 
 // ── Validator ─────────────────────────────────────────────────────────────────
 
@@ -55,69 +55,84 @@ public sealed class RegisterDeveloperCommandValidator : AbstractValidator<Regist
 
 public sealed class RegisterDeveloperCommandHandler(
     UserManager<ApplicationUser> userManager,
-    ITokenService tokenService,
     IEmailService emailService,
     IApplicationDbContext db,
     IConfiguration configuration,
-    ILogger<RegisterDeveloperCommandHandler> logger)
-    : IRequestHandler<RegisterDeveloperCommand, AuthResponse>
+    ILogger<RegisterDeveloperCommandHandler> logger,
+    ICacheService? cache = null)
+    : IRequestHandler<RegisterDeveloperCommand, RegistrationResponse>
 {
     private const string DeveloperRole = "Developer";
+    private const string AcceptedMessage =
+        "If this email is eligible, a confirmation link has been sent. Please verify your email before signing in.";
 
-    public async Task<AuthResponse> Handle(RegisterDeveloperCommand request, CancellationToken ct)
+    public async Task<RegistrationResponse> Handle(RegisterDeveloperCommand request, CancellationToken ct)
     {
-        // 1. Ensure email is unique
-        var existing = await userManager.FindByEmailAsync(request.Email);
+        var email = request.Email.Trim();
+
+        // 1. Check uniqueness without leaking account existence (anti-enumeration)
+        var existing = await userManager.FindByEmailAsync(email);
         if (existing is not null)
-            throw new BusinessRuleException($"Email '{request.Email}' is already registered.");
+            return new RegistrationResponse(AcceptedMessage);
 
-        // 2. Create the Identity user
-        var user = new ApplicationUser
+        // 2. Atomically provision Identity user, Developer role, and DeveloperProfile
+        var user = await db.ExecuteInSerializableTransactionAsync(async innerCt =>
         {
-            UserName = request.Email,
-            Email = request.Email,
-        };
+            var newUser = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+            };
 
-        var identityResult = await userManager.CreateAsync(user, request.Password);
-        if (!identityResult.Succeeded)
-        {
-            var errors = string.Join(", ", identityResult.Errors.Select(e => e.Description));
-            throw new BusinessRuleException($"Failed to create user: {errors}");
-        }
+            var identityResult = await userManager.CreateAsync(newUser, request.Password);
+            if (!identityResult.Succeeded)
+            {
+                var errors = string.Join(", ", identityResult.Errors.Select(e => e.Description));
+                throw new BusinessRuleException($"Failed to create user: {errors}");
+            }
 
-        // 3. Assign Developer role
-        await userManager.AddToRoleAsync(user, DeveloperRole);
+            var roleResult = await userManager.AddToRoleAsync(newUser, DeveloperRole);
+            if (!roleResult.Succeeded)
+            {
+                var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                throw new BusinessRuleException($"Failed to assign role: {errors}");
+            }
 
-        // 4. Create DeveloperProfile (CandidateNumber auto-assigned in entity)
-        var profile = new DeveloperProfile
-        {
-            UserId = user.Id,
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-        };
+            var profile = new DeveloperProfile
+            {
+                UserId = newUser.Id,
+                FirstName = request.FirstName.Trim(),
+                LastName = request.LastName.Trim(),
+            };
 
-        db.DeveloperProfiles.Add(profile);
-        await db.SaveChangesAsync(ct);
+            db.DeveloperProfiles.Add(profile);
+            await db.SaveChangesAsync(innerCt);
+            return newUser;
+        }, ct);
 
-        logger.LogInformation("Developer registered: UserId={UserId}, Email={Email}", user.Id, user.Email);
+        logger.LogInformation("Developer registered (pending email confirmation): UserId={UserId}", user.Id);
 
-        // 5. Send email verification
+        // 3. Send email verification (never issue JWT before EmailConfirmed)
         await SendVerificationEmailAsync(user, ct);
 
-        // 6. Issue tokens
-        var roles = new List<string> { DeveloperRole };
-        var accessToken = tokenService.GenerateAccessToken(user, roles);
-        var refreshToken = await tokenService.GenerateRefreshTokenAsync(user.Id, ct);
-
-        return new AuthResponse(
-            AccessToken: accessToken,
-            RefreshToken: refreshToken,
-            ExpiresAt: DateTimeOffset.UtcNow.Add(tokenService.AccessTokenExpiry),
-            Roles: [DeveloperRole]);
+        return new RegistrationResponse(AcceptedMessage);
     }
 
     private async Task SendVerificationEmailAsync(ApplicationUser user, CancellationToken ct)
     {
+        if (cache is not null)
+        {
+            try
+            {
+                await cache.TrySetIfNotExistsAsync(
+                    $"auth:resend-cooldown:{user.Id}",
+                    "1",
+                    TimeSpan.FromSeconds(60),
+                    ct);
+            }
+            catch { /* non-fatal */ }
+        }
+
         try
         {
             var token = await userManager.GenerateEmailConfirmationTokenAsync(user);

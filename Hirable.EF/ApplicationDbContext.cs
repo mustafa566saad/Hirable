@@ -392,14 +392,15 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
              .HasForeignKey(s => s.TrackId)
              .OnDelete(DeleteBehavior.SetNull);
 
-            e.Property(s => s.Status).HasConversion<string>();
+            e.Property(s => s.Status).HasConversion<string>().IsConcurrencyToken();
+            e.Property(s => s.TurnCount).IsConcurrencyToken();
             e.Property(s => s.TargetRole).HasMaxLength(150);
             e.Property(s => s.DifficultyLevel).HasMaxLength(50);
         });
 
         builder.Entity<MockInterviewMessage>(e =>
         {
-            e.HasIndex(m => new { m.SessionId, m.TurnNumber });
+            e.HasIndex(m => new { m.SessionId, m.TurnNumber, m.Role }).IsUnique();
 
             e.HasOne(m => m.Session)
              .WithMany(s => s.Messages)

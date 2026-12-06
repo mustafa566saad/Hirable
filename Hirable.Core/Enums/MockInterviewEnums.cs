@@ -4,7 +4,8 @@ public enum MockInterviewStatus
 {
     InProgress,
     Completed,
-    Abandoned
+    Abandoned,
+    Evaluating
 }
 
 public enum MockInterviewRole

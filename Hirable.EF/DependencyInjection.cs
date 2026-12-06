@@ -39,7 +39,7 @@ public static class DependencyInjection
 
             // Account settings
             options.User.RequireUniqueEmail = true;
-            options.SignIn.RequireConfirmedEmail = false; // Email verification recommended, not required to login
+            options.SignIn.RequireConfirmedEmail = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         })

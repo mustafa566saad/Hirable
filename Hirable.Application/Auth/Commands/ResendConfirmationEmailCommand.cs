@@ -33,18 +33,37 @@ public sealed class ResendConfirmationEmailCommandValidator : AbstractValidator<
 public sealed class ResendConfirmationEmailCommandHandler(
     UserManager<ApplicationUser> userManager,
     IEmailService emailService,
-    IConfiguration configuration)
+    IConfiguration configuration,
+    ICacheService? cache = null)
     : IRequestHandler<ResendConfirmationEmailCommand>
 {
     public async Task Handle(ResendConfirmationEmailCommand request, CancellationToken ct)
     {
         // Lookup user — intentionally return success even if email doesn't exist
         // to prevent user enumeration attacks.
-        var user = await userManager.FindByEmailAsync(request.Email);
+        var user = await userManager.FindByEmailAsync(request.Email.Trim());
 
         // Already confirmed or user doesn't exist — return silently (idempotent + safe)
         if (user is null || user.EmailConfirmed)
             return;
+
+        if (cache is not null)
+        {
+            try
+            {
+                var acquired = await cache.TrySetIfNotExistsAsync(
+                    $"auth:resend-cooldown:{user.Id}",
+                    "1",
+                    TimeSpan.FromSeconds(60),
+                    ct);
+                if (!acquired)
+                    return;
+            }
+            catch
+            {
+                // Non-fatal if Redis is unavailable; IP rate-limiter still applies
+            }
+        }
 
         try
         {

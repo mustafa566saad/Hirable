@@ -6,6 +6,7 @@ using Hirable.Filters;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Hirable.Controllers;
 
@@ -20,39 +21,43 @@ public sealed class AuthController(ISender sender) : ControllerBase
 {
     // ── POST /api/auth/register/developer ─────────────────────────────────────
 
-    /// <summary>Register a new developer account.</summary>
-    /// <response code="200">Registration successful. Returns JWT tokens.</response>
+    /// <summary>Register a new developer account. Sends an email confirmation link without leaking account existence.</summary>
+    /// <response code="202">Registration request accepted.</response>
     /// <response code="400">Validation failed.</response>
-    /// <response code="409">Email is already registered.</response>
+    /// <response code="429">Too many requests.</response>
     [HttpPost("register/developer")]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [EnableRateLimiting("auth-preauth")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(RegistrationResponse), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<AuthResponse>> RegisterDeveloper(
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<RegistrationResponse>> RegisterDeveloper(
         [FromBody] RegisterDeveloperCommand command,
         CancellationToken ct)
     {
         var result = await sender.Send(command, ct);
-        return Ok(result);
+        return Accepted(result);
     }
 
     // ── POST /api/auth/register/company ───────────────────────────────────────
 
     /// <summary>Register a new company / HR account. KYC status starts as Pending.</summary>
-    /// <response code="200">Registration successful. Returns JWT tokens.</response>
+    /// <response code="202">Registration request accepted.</response>
     /// <response code="400">Validation failed.</response>
-    /// <response code="409">Email is already registered.</response>
+    /// <response code="429">Too many requests.</response>
     [HttpPost("register/company")]
+    [EnableRateLimiting("auth-preauth")]
     [RequireFeature(FeatureFlag.B2B)]
-    [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(typeof(RegistrationResponse), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<AuthResponse>> RegisterCompany(
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<RegistrationResponse>> RegisterCompany(
         [FromBody] RegisterCompanyCommand command,
         CancellationToken ct)
     {
         var result = await sender.Send(command, ct);
-        return Ok(result);
+        return Accepted(result);
     }
 
     // ── POST /api/auth/login ──────────────────────────────────────────────────
@@ -62,6 +67,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     /// <response code="400">Validation failed.</response>
     /// <response code="401">Invalid credentials or account locked.</response>
     [HttpPost("login")]
+    [EnableRateLimiting("auth-preauth")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -81,6 +87,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     /// <response code="400">Validation failed.</response>
     /// <response code="401">Invalid or unverified Google ID token.</response>
     [HttpPost("google")]
+    [EnableRateLimiting("auth-preauth")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -131,6 +138,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     /// <response code="200">Email confirmed successfully.</response>
     /// <response code="400">Invalid or expired confirmation token.</response>
     [HttpPost("confirm-email")]
+    [EnableRateLimiting("auth-preauth")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -151,6 +159,7 @@ public sealed class AuthController(ISender sender) : ControllerBase
     /// <response code="204">Request processed — if the email exists and is unconfirmed, a new link has been sent.</response>
     /// <response code="400">Validation failed (invalid email format).</response>
     [HttpPost("resend-confirmation")]
+    [EnableRateLimiting("auth-preauth")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ResendConfirmation(

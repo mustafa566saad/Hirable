@@ -1,5 +1,6 @@
 using Hirable.Application.Common.Configuration;
 using Hirable.Application.Common.Interfaces;
+using Hirable.Infrastructure.AI;
 using Hirable.UnitTests.Fakes;
 using Xunit;
 
@@ -40,5 +41,22 @@ public class AiInterviewServiceTests
         Assert.NotEmpty(evaluation.Strengths);
         Assert.NotEmpty(evaluation.Weaknesses);
         Assert.NotEmpty(evaluation.RecommendedSteps);
+    }
+
+    [Fact]
+    public void ParseEvaluation_OversizedReadinessAndNullSummary_NormalizesSafely()
+    {
+        var oversized = new string('X', 250);
+        var json = $$$"""{"overallScore": 140, "readinessLevel": "{{{oversized}}}", "summary": null}""";
+
+        var eval = GeminiAiInterviewService.ParseEvaluation(json);
+
+        Assert.Equal(100, eval.OverallScore);
+        Assert.Equal("Strong", eval.ReadinessLevel);
+        Assert.True(eval.ReadinessLevel.Length <= 100);
+        Assert.False(string.IsNullOrWhiteSpace(eval.Summary));
+        Assert.NotNull(eval.Strengths);
+        Assert.NotNull(eval.Weaknesses);
+        Assert.NotNull(eval.RecommendedSteps);
     }
 }

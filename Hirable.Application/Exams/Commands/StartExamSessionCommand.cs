@@ -44,6 +44,11 @@ public sealed class StartExamSessionCommandHandler(
             throw new ForbiddenException("Authentication is required.");
         }
 
+        if (!currentUser.EmailConfirmed)
+        {
+            throw new ForbiddenException("Please confirm your email address before taking a verification exam.");
+        }
+
         var profile = await db.DeveloperProfiles
             .FirstOrDefaultAsync(p => p.UserId == currentUser.UserId.Value, ct);
 
