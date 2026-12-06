@@ -1,0 +1,67 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: hirable-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-Hirable_Local_Sql_Pass123!}"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    volumes:
+      - hirable_sql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: hirable-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - hirable_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hirable-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Production}"
+      AppUrl: "${AppUrl:-http://localhost:4200}"
+      ConnectionStrings__DefaultConnection: "Server=sqlserver,1433;Database=HirableDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Hirable_Local_Sql_Pass123!};TrustServerCertificate=True;MultipleActiveResultSets=true"
+      ConnectionStrings__Redis: "redis:6379"
+      Jwt__Issuer: "${Jwt__Issuer:-http://localhost:8080}"
+      Jwt__Audience: "${Jwt__Audience:-http://localhost:4200}"
+      Jwt__SecretKey: "${Jwt__SecretKey:?Set a strong 32+ character Jwt__SecretKey in .env}"
+      GoogleAuth__ClientId: "${GoogleAuth__ClientId:-}"
+      Gemini__ApiKey: "${Gemini__ApiKey:-}"
+      Gemini__Model: "${Gemini__Model:-gemini-2.5-flash}"
+      Ses__FromAddress: "${Ses__FromAddress:-noreply@hirable.io}"
+      Ses__Region: "${Ses__Region:-us-east-1}"
+      FeatureFlags__EnableB2B: "${FeatureFlags__EnableB2B:-false}"
+      FeatureFlags__EnableProctoring: "${FeatureFlags__EnableProctoring:-false}"
+      SeedAdmin__Email: "${SeedAdmin__Email:-}"
+      SeedAdmin__UserName: "${SeedAdmin__UserName:-}"
+      SeedAdmin__Password: "${SeedAdmin__Password:-}"
+
+volumes:
+  hirable_sql_data:
+  hirable_redis_data:

@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+.agents/
+.env
+.env.*
+!.env.example
+tests/
+docs/
+tasks/
+*.user
+*.suo
+*.log

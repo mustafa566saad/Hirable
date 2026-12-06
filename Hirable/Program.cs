@@ -5,6 +5,8 @@ using Hirable.EF;
 using Hirable.EF.Seed;
 using Hirable.Infrastructure;
 using Hirable.Middleware;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
 
 EnvFileLoader.Load();
@@ -22,21 +24,35 @@ builder.Services.AddApplicationServices();
 // Layer: Infrastructure (Redis, JWT Bearer, SES, RBAC policies)
 builder.Services.AddInfrastructureServices(builder.Configuration, builder.Environment);
 
-// ── CORS Policy for Angular Frontend ──────────────────────────────────────────
+// ── CORS Policy for Frontend ──────────────────────────────────────────────────
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+var allowedOrigins = configuredOrigins is { Length: > 0 }
+    ? configuredOrigins
+    : new[]
+    {
+        "http://localhost:4200",
+        "https://localhost:4200",
+        "http://localhost:3000",
+        "https://localhost:3000"
+    };
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins(
-                "http://localhost:4200",
-                "https://localhost:4200",
-                "http://localhost:3000",
-                "https://localhost:3000")
+        policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
     });
 });
+
+// ── Reverse Proxy Forwarded Headers & Health Checks ──────────────────────────
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
+builder.Services.AddHealthChecks();
 
 // ── API Services ──────────────────────────────────────────────────────────────
 builder.Services.Configure<FeatureFlagsOptions>(
@@ -68,12 +84,23 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-// ── Seed Roles & Initial Data ──────────────────────────────────────────────────
+// ── Apply Pending Migrations & Seed Roles / Initial Data ──────────────────────
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.MigrateAsync();
+    }
+}
+
 await app.Services.SeedRolesAsync(app.Configuration);
 await app.Services.SeedInitialDataAsync();
 await app.Services.SeedV1TracksAsync();
 
 // ── HTTP Pipeline ─────────────────────────────────────────────────────────────
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -95,6 +122,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/health");
 app.MapControllers();
 
 app.Run();
