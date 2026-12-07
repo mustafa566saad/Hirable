@@ -36,7 +36,7 @@ public static class EnvFileLoader
     private static string? FindEnvFile(string startDirectory, string fileName)
     {
         var current = new DirectoryInfo(startDirectory);
-        for (var i = 0; i < 4 && current is not null; i++)
+        for (var i = 0; i < 6 && current is not null; i++)
         {
             var candidate = Path.Combine(current.FullName, fileName);
             if (File.Exists(candidate))

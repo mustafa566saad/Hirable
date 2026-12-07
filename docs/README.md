@@ -30,9 +30,9 @@
 
 ---
 
-## ملفات مرجعية أصلية في جذر المشروع
+## ملفات مرجعية أصلية في مجلد التوثيق
 
-- مخطط قاعدة البيانات التفصيلي: [01_database_schema_erd.md](../01_database_schema_erd.md)
-- وثيقة المعمارية التقنية التفصيلية: [02_system_architecture_docs.md](../02_system_architecture_docs.md)
-- خطة العمل الرشيقة السابقة: [03_agile_project_plan.md](../03_agile_project_plan.md)
+- مخطط قاعدة البيانات التفصيلي: [01_database_schema_erd.md](./01_database_schema_erd.md)
+- وثيقة المعمارية التقنية التفصيلية: [02_system_architecture_docs.md](./02_system_architecture_docs.md)
+- خطة العمل الرشيقة السابقة: [03_agile_project_plan.md](./03_agile_project_plan.md)
 - ملف الحل الرئيسي: [Hirable.slnx](../Hirable.slnx)

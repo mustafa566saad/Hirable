@@ -18,9 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Hirable.Application\Hirable.Application.csproj" />
-    <ProjectReference Include="..\..\Hirable.Core\Hirable.Core.csproj" />
-    <ProjectReference Include="..\..\Hirable.EF\Hirable.EF.csproj" />
+    <ProjectReference Include="..\..\src\Hirable.Application\Hirable.Application.csproj" />
+    <ProjectReference Include="..\..\src\Hirable.Core\Hirable.Core.csproj" />
+    <ProjectReference Include="..\..\src\Hirable.EF\Hirable.EF.csproj" />
   </ItemGroup>
 
 </Project>

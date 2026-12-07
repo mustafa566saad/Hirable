@@ -1,9 +1,9 @@
 <Solution>
-  <Project Path="Hirable.Application/Hirable.Application.csproj" />
-  <Project Path="Hirable.Core/Hirable.Core.csproj" />
-  <Project Path="Hirable.EF/Hirable.EF.csproj" />
-  <Project Path="Hirable.Infrastructure/Hirable.Infrastructure.csproj" />
-  <Project Path="Hirable/Hirable.csproj" />
+  <Project Path="src/Hirable.Application/Hirable.Application.csproj" />
+  <Project Path="src/Hirable.Core/Hirable.Core.csproj" />
+  <Project Path="src/Hirable.EF/Hirable.EF.csproj" />
+  <Project Path="src/Hirable.Infrastructure/Hirable.Infrastructure.csproj" />
+  <Project Path="src/Hirable/Hirable.csproj" />
   <Project Path="tests/Hirable.IntegrationTests/Hirable.IntegrationTests.csproj" />
   <Project Path="tests/Hirable.UnitTests/Hirable.UnitTests.csproj" />
 </Solution>

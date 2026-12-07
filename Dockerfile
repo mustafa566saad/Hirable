@@ -3,22 +3,22 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copy project files first for Docker layer caching on restore
-COPY Hirable.Core/Hirable.Core.csproj Hirable.Core/
-COPY Hirable.Application/Hirable.Application.csproj Hirable.Application/
-COPY Hirable.EF/Hirable.EF.csproj Hirable.EF/
-COPY Hirable.Infrastructure/Hirable.Infrastructure.csproj Hirable.Infrastructure/
-COPY Hirable/Hirable.csproj Hirable/
+COPY src/Hirable.Core/Hirable.Core.csproj src/Hirable.Core/
+COPY src/Hirable.Application/Hirable.Application.csproj src/Hirable.Application/
+COPY src/Hirable.EF/Hirable.EF.csproj src/Hirable.EF/
+COPY src/Hirable.Infrastructure/Hirable.Infrastructure.csproj src/Hirable.Infrastructure/
+COPY src/Hirable/Hirable.csproj src/Hirable/
 
-RUN dotnet restore Hirable/Hirable.csproj
+RUN dotnet restore src/Hirable/Hirable.csproj
 
 # Copy full source and publish Release artifacts
-COPY Hirable.Core/ Hirable.Core/
-COPY Hirable.Application/ Hirable.Application/
-COPY Hirable.EF/ Hirable.EF/
-COPY Hirable.Infrastructure/ Hirable.Infrastructure/
-COPY Hirable/ Hirable/
+COPY src/Hirable.Core/ src/Hirable.Core/
+COPY src/Hirable.Application/ src/Hirable.Application/
+COPY src/Hirable.EF/ src/Hirable.EF/
+COPY src/Hirable.Infrastructure/ src/Hirable.Infrastructure/
+COPY src/Hirable/ src/Hirable/
 
-RUN dotnet publish Hirable/Hirable.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
+RUN dotnet publish src/Hirable/Hirable.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 # ── Runtime Stage ─────────────────────────────────────────────────────────────
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
